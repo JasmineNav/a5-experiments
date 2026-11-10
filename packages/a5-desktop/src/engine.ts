@@ -53,6 +53,8 @@ export class Engine {
       const wanted=mode==='confirm_until_ack'?'confirm_until_ack':'timed';
       if(!caps.commands.includes('show_text')||!caps.display_modes.includes(wanted)||durationMs<caps.text_duration_ms.min||durationMs>caps.text_duration_ms.max)throw new HttpError(409,'显示端能力不支持当前模式或时长，请更新共享显示端 APK。');
       if(mode==='tone_8500'&&(!caps.tone||!caps.tone_presets?.includes('notification')))throw new HttpError(409,'显示端缺少通知音能力，不能静默降级为无声。');
+      const card=this.adapter.cardSupport?.();
+      if(card&&!card.supported)throw new HttpError(409,`已开启设备端卡片 ${card.style_id}，但显示端不能画（${card.reason}）：请安装 glasses-display 2.4.0 及以上 APK，或去掉 A5_CARD_STYLE，不会回退为 show_text。`);
       return;
     }
     // 历史显式能力保留给旧快照/测试适配器，v2 真机客户端不走此兼容分支。
