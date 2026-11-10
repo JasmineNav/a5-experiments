@@ -4,7 +4,7 @@
 
 Clawd 的 `95f7501`（共享 Clock）与 `4a627ef`（乐观锁/追加历史）已保留在 main；没有打开的对应 PR，main 原已包含两提交，本次将 origin/main 快进到 4a627ef。没有改写其他助手的工作树。
 
-共享仓库 `vendor/glasses-display` 是 git submodule，固定 **v2.3.0 / 33d1dd52ac8d9c6080350f384295ae61e5105a6d**（APK SHA-256 `bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`）。版本、tag、提交与 SHA 的唯一固定来源是仓库根目录 `display-release.json`，启动器与服务端都读它。
+共享仓库 `vendor/glasses-display` 是 git submodule，固定 **v2.4.0 / 4174934e2bb365e3d5fc7f923cda3789e1457df5**（APK SHA-256 `80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`）。版本、tag、提交与 SHA 的唯一固定来源是仓库根目录 `display-release.json`，启动器与服务端都读它。
 最初 v2.1.0 已完成并发布，之后扩大 APK 为通用能力层，所以以新增 v2.2.1 交付；不覆盖旧标签。
 安装依赖前执行：
 
@@ -32,9 +32,9 @@ Windows 公共菜单首次无本机配置也走真机 Web 整备入口；先开�
 
 启动脚本保留安装逻辑，包名 `link.ironip.glasses.display`、版本取自 `display-release.json`，默认 APK `.a5-local/artifacts/glasses-display-<版本>-debug.apk`。眼镜上版本较低时先核对 SHA-256，再 `install -r`，安装后读回版本并预授相机/麦克风权限；眼镜上已是更高版本（例如别的实验先升级）时不降级、不卸载，只提示，实际 app_version 写入会话版本坐标。硬件未就绪不关后台，在 Web 继续整备。无线开启后可拔 USB；设备重启后可能需再插 USB 开启 adbd TCP。
 
-本次固定产物：Release `v2.3.0` 的 `glasses-display-2.3.0-debug.apk`
+本次固定产物：Release `v2.4.0` 的 `glasses-display-2.4.0-debug.apk`
 
-SHA-256：`bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`
+SHA-256：`80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`
 
 ## 不变量
 
@@ -72,8 +72,15 @@ SHA-256：`bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`
 
 未在真机验证：权限预授在眼镜固件上的实际结果、旧显示端停止后的前台切换、已装 APK SHA 测量命令在眼镜上的可用性、macOS 启动器的完整真机流程、断线时 not_sent 与在途 unacknowledged 的真实网络表现。
 
+## 升级到 v2.4.0（A5 与 A1 固定同一版本）
+
+- `display-release.json` 现为 tag `v2.4.0`、提交 `4174934e2bb365e3d5fc7f923cda3789e1457df5`、APK SHA-256 `80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`。A1 同版（A1 默认用设备端卡片呈现题卡）。
+- 新命令 `show_card`；`show_text` / `show_image`、默认排版与亮度 1/6 不变。A5 默认仍走 `show_text`，28 条通知的发送与回执不变。
+- 可选设备端卡片（默认关闭）：设 `A5_CARD_STYLE=act_card_f0_revised` 并给 `A5_CARD_TITLE=<单行标题>` 后，每条刺激改用 glasses-display 2.4.0 的 `show_card` 呈现（正文=刺激文字，标题每条相同；PICO Sans SC 字体打包在 APK 内；标题 21px 单行、正文 28px / 行高 42px、最多 7 行，超出加省略号）。显示端不能画（旧 APK、字体缺失）时发送前拒绝、建会话时报错，不回退 `show_text`。呈现方式写入会话的版本坐标（`notification_style`、`card_title`）。不设或设为 `show_text` / `off` 即默认 `show_text`。未做真机验收。
+- 同一签名与包名，可 `adb install -r` 覆盖 2.2.x / 2.3.0。
+
 ## 升级到 v2.3.0（A5 与 A1 固定同一版本）
 
-- 固定值仍只写在根目录 `display-release.json`（现为 tag `v2.3.0`、提交 `33d1dd52ac8d9c6080350f384295ae61e5105a6d`、APK SHA-256 `bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`）。A1 同步固定同一标签，避免同一副眼镜轮流使用时降级安装失败。
+- 固定值仍只写在根目录 `display-release.json`（当时为 tag `v2.3.0`、提交 `33d1dd52ac8d9c6080350f384295ae61e5105a6d`、APK SHA-256 `bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`）。A1 同步固定同一标签，避免同一副眼镜轮流使用时降级安装失败。
 - `show_text` 默认样式：字号 0.7°（27 PPD，18.9 px），字距 2%，行高一律 150%（28.35 px）；回执 `layout.style_version` 为 `dual-eye-27ppd-v2`。默认窗口亮度仍为 1/6。`show_image` 与 scene 文字路径不变。A5 28 条通知仍走 `show_text`，无需改发送代码。
 - 统一签名与包名不变，可 `adb install -r` 覆盖 2.2.x。未做真机验收。
