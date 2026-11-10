@@ -68,6 +68,8 @@ ADB通过 `forward tcp:0 localabstract:a5-rayneo-v1` 建立持久TCP连接，每
 | 溢出 | 固定字号，不缩字、不截断；实际不适配则报device_text_does_not_fit |
 | 窗口亮度 | 固定1/6；以6000nits线性估算约1000nits，未经光学标定 |
 
+以上是默认 `show_text`。可选设备端卡片（默认关闭）：设 `A5_CARD_STYLE=act_card_f0_revised` 并给 `A5_CARD_TITLE=<单行标题>` 后，每条刺激改用 glasses-display 2.4.0 的 `show_card` 呈现（正文=刺激文字，标题每条相同；PICO Sans SC 字体打包在 APK 内；标题 21px 单行、正文 28px / 行高 42px、最多 7 行，超出加省略号）。显示端不能画（旧 APK、字体缺失）时发送前拒绝、建会话时报错，不回退 `show_text`。呈现方式写入会话的版本坐标（`notification_style`、`card_title`）。不设或设为 `show_text` / `off` 即默认 `show_text`。未做真机验收。详见 [迁移说明](../docs/glasses-display-migration.md)。
+
 提示音为内置res/raw/notification.wav，48kHz、16位、单声道PCM。由用户提供MP3裁去前导73ms后转码，时长约0.983秒；SoundPool启动时预加载，在drawn后以媒体音量播放一次，不循环。资源哈希及检查方法见BUILDING。静音、加载或启动失败必须保留cue_failed。
 
 ## 1.1.3 提示音热修复（2026-10-20）

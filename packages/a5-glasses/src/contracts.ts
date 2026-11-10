@@ -76,6 +76,8 @@ export interface GlassesAdapter {
   pollEvents?(receive: (event: GlassesEvent) => void): Promise<void>;
   /** 释放设备传输资源，可异步完成。 */
   close?(): void | Promise<void>;
+  /** 可选设备端卡片（默认关闭）：返回 null 表示用 show_text；否则给出显示端是否能画该样式。 */
+  cardSupport?(): { style_id: string; supported: boolean; reason: string | null } | null;
   /** 发送带永久去重编号的消息；接受回执不代表实际光学呈现。 */
   send(request: GlassesRequest, options?: SendOptions): Promise<GlassesReceipt>;
   confirm?(request: { request_id: string; device_id?: string }): Promise<void>;
