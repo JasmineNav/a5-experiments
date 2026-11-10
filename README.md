@@ -28,7 +28,11 @@ Windows 与 macOS 选择 SH 或 SL 的 `1` 启动或 `3` 重启先进入真机�
 
 ## 命令
 
+本仓库和眼镜基础库 submodule `vendor/glasses-display` 都是 5nix 私有仓库。新电脑先安装 GitHub CLI 并登录能访问 5nix 私有仓库的账号（`gh auth login`，选 HTTPS 并让 gh 作为 git 凭据），克隆、取 submodule 和下载显示端 APK 都要用它。
+
 ```bash
+gh auth login
+git clone --recurse-submodules https://github.com/5nix/a5-experiments.git
 git submodule update --init --recursive
 npm ci
 npm run check                                  # 所有工作区检查 + 启动器测试
@@ -44,4 +48,4 @@ Windows 检出时请保留 `.gitattributes`：材料源文件 `f5-sh-pilot/docs/
 
 固定 `vendor/glasses-display` v2.3.0（版本、提交与 APK SHA 统一在 `display-release.json`；`show_text` 默认 0.7°、字距 2%、行高一律 150%）；提示音由 APK 播放，按能力声明检查，不降级为无声。整备结构、构建产物、协议映射、测试与真机待验清单见 [迁移说明](docs/glasses-display-migration.md)。
 
-运行端无需 Android 编译环境：启动器优先使用 `.a5-local/device.json` 的 `apkPath`，其次 `artifacts/glasses-display-2.3.0-debug.apk`，缺少时匿名下载固定 Release 并校验 SHA-256；也可随运行包离线带齐子模块 host 和 APK。详见迁移说明。
+运行端无需 Android 编译环境：启动器优先使用 `.a5-local/device.json` 的 `apkPath`，其次 `artifacts/glasses-display-2.3.0-debug.apk`，缺少时用已登录的 gh（或 `GH_TOKEN`）从私有 Release 下载并校验 SHA-256；也可随运行包离线带齐子模块 host 和 APK。详见迁移说明。
