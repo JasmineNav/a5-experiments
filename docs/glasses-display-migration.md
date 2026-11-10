@@ -4,7 +4,7 @@
 
 Clawd 的 `95f7501`（共享 Clock）与 `4a627ef`（乐观锁/追加历史）已保留在 main；没有打开的对应 PR，main 原已包含两提交，本次将 origin/main 快进到 4a627ef。没有改写其他助手的工作树。
 
-共享仓库 `vendor/glasses-display` 是 git submodule，固定 **v2.2.4 / 2fdafe4d32c873c639bb6d650db85bae781264ac**（APK SHA-256 `d80aaf98431a143ba117aaa814e5f44fd0b0fb5d9a0b36a2bbbf285282f50118`）。版本、tag、提交与 SHA 的唯一固定来源是仓库根目录 `display-release.json`，启动器与服务端都读它。
+共享仓库 `vendor/glasses-display` 是 git submodule，固定 **v2.3.0 / 33d1dd52ac8d9c6080350f384295ae61e5105a6d**（APK SHA-256 `bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`）。版本、tag、提交与 SHA 的唯一固定来源是仓库根目录 `display-release.json`，启动器与服务端都读它。
 最初 v2.1.0 已完成并发布，之后扩大 APK 为通用能力层，所以以新增 v2.2.1 交付；不覆盖旧标签。
 安装依赖前执行：
 
@@ -32,9 +32,9 @@ Windows 公共菜单首次无本机配置也走真机 Web 整备入口；先开�
 
 启动脚本保留安装逻辑，包名 `link.ironip.glasses.display`、版本取自 `display-release.json`，默认 APK `.a5-local/artifacts/glasses-display-<版本>-debug.apk`。眼镜上版本较低时先核对 SHA-256，再 `install -r`，安装后读回版本并预授相机/麦克风权限；眼镜上已是更高版本（例如别的实验先升级）时不降级、不卸载，只提示，实际 app_version 写入会话版本坐标。硬件未就绪不关后台，在 Web 继续整备。无线开启后可拔 USB；设备重启后可能需再插 USB 开启 adbd TCP。
 
-本次固定产物：Release `v2.2.4` 的 `glasses-display-2.2.4-debug.apk`
+本次固定产物：Release `v2.3.0` 的 `glasses-display-2.3.0-debug.apk`
 
-SHA-256：`d80aaf98431a143ba117aaa814e5f44fd0b0fb5d9a0b36a2bbbf285282f50118`
+SHA-256：`bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`
 
 ## 不变量
 
@@ -71,3 +71,9 @@ SHA-256：`d80aaf98431a143ba117aaa814e5f44fd0b0fb5d9a0b36a2bbbf285282f50118`
 - 保护窗口修正：确认模式测试通知只有已绘制且未消失时才持续保护，未收到回执的记录只在时长窗口内保护（以前会永久挡住「重连/打开」，反而收不回证据）；`failed`/`not_sent` 不再占用保护窗口；实验消息窗口按消息时长取 max(11000, duration)。后台设备提示改按 `capabilities.text_duration_ms` 判断，不再因 2.x 没有旧 `fixed_duration_ms` 字段而误报「APK 需更新」。
 
 未在真机验证：权限预授在眼镜固件上的实际结果、旧显示端停止后的前台切换、已装 APK SHA 测量命令在眼镜上的可用性、macOS 启动器的完整真机流程、断线时 not_sent 与在途 unacknowledged 的真实网络表现。
+
+## 升级到 v2.3.0（A5 与 A1 固定同一版本）
+
+- 固定值仍只写在根目录 `display-release.json`（现为 tag `v2.3.0`、提交 `33d1dd52ac8d9c6080350f384295ae61e5105a6d`、APK SHA-256 `bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`）。A1 同步固定同一标签，避免同一副眼镜轮流使用时降级安装失败。
+- `show_text` 默认样式：字号 0.7°（27 PPD，18.9 px），字距 2%，行高一律 150%（28.35 px）；回执 `layout.style_version` 为 `dual-eye-27ppd-v2`。默认窗口亮度仍为 1/6。`show_image` 与 scene 文字路径不变。A5 28 条通知仍走 `show_text`，无需改发送代码。
+- 统一签名与包名不变，可 `adb install -r` 覆盖 2.2.x。未做真机验收。
