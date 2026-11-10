@@ -42,6 +42,6 @@ Windows 检出时请保留 `.gitattributes`：材料源文件 `f5-sh-pilot/docs/
 
 ## 共享显示端迁移
 
-固定 `vendor/glasses-display` v2.2.4（版本、提交与 APK SHA 统一在 `display-release.json`）；提示音由 APK 播放，按能力声明检查，不降级为无声。整备结构、构建产物、协议映射、测试与真机待验清单见 [迁移说明](docs/glasses-display-migration.md)。
+固定 `vendor/glasses-display` v2.3.0（版本、提交与 APK SHA 统一在 `display-release.json`；`show_text` 默认 0.7°、字距 2%、行高一律 150%）；提示音由 APK 播放，按能力声明检查，不降级为无声。整备结构、构建产物、协议映射、测试与真机待验清单见 [迁移说明](docs/glasses-display-migration.md)。
 
-运行端无需 Android 编译环境：启动器优先使用 `.a5-local/device.json` 的 `apkPath`，其次 `artifacts/glasses-display-2.2.4-debug.apk`，缺少时匿名下载固定 Release 并校验 SHA-256；也可随运行包离线带齐子模块 host 和 APK。详见迁移说明。
+运行端无需 Android 编译环境：启动器优先使用 `.a5-local/device.json` 的 `apkPath`，其次 `artifacts/glasses-display-2.3.0-debug.apk`，缺少时匿名下载固定 Release 并校验 SHA-256；也可随运行包离线带齐子模块 host 和 APK。详见迁移说明。

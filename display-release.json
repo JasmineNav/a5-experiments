@@ -1,7 +1,7 @@
 {
   "repository": "5nix/glasses-display",
-  "tag": "v2.2.4",
-  "version": "2.2.4",
-  "commit": "2fdafe4d32c873c639bb6d650db85bae781264ac",
-  "sha256": "d80aaf98431a143ba117aaa814e5f44fd0b0fb5d9a0b36a2bbbf285282f50118"
+  "tag": "v2.3.0",
+  "version": "2.3.0",
+  "commit": "33d1dd52ac8d9c6080350f384295ae61e5105a6d",
+  "sha256": "bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c"
 }
