@@ -50,4 +50,4 @@ entry相对实验目录，以当前Node版本运行。实验提供自己的start
 
 `npm run test:launcher` 使用临时目录和独立端口，覆盖目录发现、后台/重复启动、跨菜单状态、端口冲突、遗留锁、USB启动配置、实际SH服务IPC和SQLite完整性。测试数量以命令输出为准，不写正式被试数据。Windows入口还需核对CRLF、UTF-8控制台、中文和空格路径；macOS入口可执行 `bash -n a5-experiments.command`。
 
-APK 不需要现场编译；版本与 SHA 固定在 scripts/display-release.mjs。支持 artifacts/ 手动打包，缺少才用 gh 或带环境 token 的 HTTPS 下载私有 Release。
+APK 不需要现场编译；版本与 SHA 固定在 scripts/display-release.mjs。支持 artifacts/ 手动打包，缺少才用已登录的 gh（`gh auth login`）或带 `GH_TOKEN` 的 HTTPS 下载私有 Release；两者都没有时报错提示先 `gh auth login`，不匿名下载。

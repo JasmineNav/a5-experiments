@@ -19,7 +19,7 @@ test('本地 APK 校验失败就停止，不绕过固定 SHA 或自动替换',()
 test('已登录 gh 下载指定版本资源，校验后缓存，之后离线复用',()=>fixture(async root=>{
  const calls=[];const run=async(_file,args)=>{calls.push(args);if(args[0]==='release'){assert.deepEqual(args.slice(0,3),['release','download','v2.2.1']);await writeFile(join(args.at(-1),apkName(release)),bytes);}};
  const path=await obtainDisplayApk({root,release,run,request:()=>{throw new Error('不应回退');}});
- assert.deepEqual(await readFile(path),bytes);assert.equal(calls.length,2);
+ assert.deepEqual(await readFile(path),bytes);assert.equal(calls.length,3);
  assert.equal(await obtainDisplayApk({root,release,run:()=>{throw new Error('不应运行');}}),path);
 }));
 test('gh 不可用时用 HTTPS + 环境 token 读取私有 Release 并下载资源',()=>fixture(async root=>{
@@ -33,6 +33,11 @@ test('gh 下载错误或下载字节不匹配不会安装，也不更换渠道�
 }));
 test('下载无访问权时给手动打包提示；token 不写入诊断',()=>fixture(async root=>{
  await assert.rejects(obtainDisplayApk({root,release,env:{GH_TOKEN:'not-a-real-token'},run:async()=>{throw new Error('gh absent');},request:async()=>new Response('',{status:404})}),error=>/artifacts\//.test(error.message)&&!error.message.includes('not-a-real-token'));
+}));
+test('私有仓库：没有 gh 也没有 token 时不匿名下载，提示 gh auth login',()=>fixture(async root=>{
+ const noRequest=()=>{throw new Error('不应匿名下载');};
+ await assert.rejects(obtainDisplayApk({root,release,env:{},run:async()=>{throw new Error('spawn gh ENOENT');},request:noRequest}),error=>/没找到 gh/.test(error.message)&&/gh auth login/.test(error.message));
+ await assert.rejects(obtainDisplayApk({root,release,env:{},run:async(_file,args)=>{if(args[0]==='auth')throw new Error('not logged in');},request:noRequest}),error=>/gh 还没登录/.test(error.message)&&/gh auth login/.test(error.message));
 }));
 test('固定版本与已固定 submodule 的 host 版本相同',async()=>{
  const pkg=JSON.parse(await readFile(new URL('../../vendor/glasses-display/host/package.json',import.meta.url),'utf8'));

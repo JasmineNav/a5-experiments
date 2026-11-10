@@ -56,9 +56,9 @@ SHA-256：`bceeead980b52623dadd195dbd8e127275fd726c43c858dbfeba71aac76a574c`
 
 运行端不需要 Android/JDK/Gradle。`scripts/glasses-control.mjs` 经 `scripts/display-release.mjs` 读取 `display-release.json`：先查 `.a5-local/device.json` 的 `apkPath`（绝对路径或相对仓库根目录；配置了但文件不存在会直接报错），再查仓库 `artifacts/glasses-display-<版本>-debug.apk`，再用 `.a5-local/artifacts/` 缓存；均无文件才下载 Release。已有文件校验错误直接停止，不用下载替换来绕过。
 
-下载优先使用已登录的 `gh release download`，否则用匿名 HTTPS 的 GitHub Release API（基座仓库公开，无需登录或 token）。下载后及安装前都按已固定 SHA 校验，不从远端 SHA256SUMS 动态信任新值。子模块用普通 `git submodule update --init --recursive` 即可。
+基座仓库 `5nix/glasses-display` 和本仓库都是 **5nix 私有仓库**（2026-11-10 起）。下载优先使用已登录的 `gh release download`；没有 gh 或没登录时用 `GH_TOKEN`/`GITHUB_TOKEN` 走 GitHub Release API（`Accept: application/octet-stream`）；两者都没有就报错，提示先 `gh auth login`，不再匿名下载。下载后及安装前都按已固定 SHA 校验，不从远端 SHA256SUMS 动态信任新值。子模块克隆同样需要能访问私有仓库的 git 凭据：新电脑先 `gh auth login`（选 HTTPS，并让 gh 作为 git 凭据），再 `git clone --recurse-submodules` 或 `git submodule update --init --recursive`。
 
-离线/打包运行可手动把 APK 放进仓库 `artifacts/`，并随程序包带上已初始化的 `vendor/glasses-display/host`。这样运行机器既不用下载，也不用编译。把 APK 直接提交进公开 A5 确实更简单，但会让该二进制公开，并增加每次版本升级的仓库体积；本次没有擅自这样做。
+离线/打包运行可手动把 APK 放进仓库 `artifacts/`，并随程序包带上已初始化的 `vendor/glasses-display/host`。这样运行机器既不用下载，也不用编译。APK 不提交进 A5 仓库，免得每次版本升级都增加仓库体积。
 
 ## 升级到 v2.2.4（A5 与 A1 固定同一版本）
 
