@@ -4,7 +4,7 @@
 
 Clawd 的 `95f7501`（共享 Clock）与 `4a627ef`（乐观锁/追加历史）已保留在 main；没有打开的对应 PR，main 原已包含两提交，本次将 origin/main 快进到 4a627ef。没有改写其他助手的工作树。
 
-共享仓库 `vendor/glasses-display` 是 git submodule，固定 **v2.4.0 / 4174934e2bb365e3d5fc7f923cda3789e1457df5**（APK SHA-256 `80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`）。版本、tag、提交与 SHA 的唯一固定来源是仓库根目录 `display-release.json`，启动器与服务端都读它。
+共享仓库 `vendor/glasses-display` 是 git submodule，固定 **v2.4.1 / c618242dd7310bec3bebdbcf93bdb512c43fd790**（APK SHA-256 `9dec6a440f54badee7b6633801018679aef85312419557bd86b72e61466489de`）。版本、tag、提交与 SHA 的唯一固定来源是仓库根目录 `display-release.json`，启动器与服务端都读它。
 最初 v2.1.0 已完成并发布，之后扩大 APK 为通用能力层，所以以新增 v2.2.1 交付；不覆盖旧标签。
 安装依赖前执行：
 
@@ -32,9 +32,9 @@ Windows 公共菜单首次无本机配置也走真机 Web 整备入口；先开�
 
 启动脚本保留安装逻辑，包名 `link.ironip.glasses.display`、版本取自 `display-release.json`，默认 APK `.a5-local/artifacts/glasses-display-<版本>-debug.apk`。眼镜上版本较低时先核对 SHA-256，再 `install -r`，安装后读回版本并预授相机/麦克风权限；眼镜上已是更高版本（例如别的实验先升级）时不降级、不卸载，只提示，实际 app_version 写入会话版本坐标。硬件未就绪不关后台，在 Web 继续整备。无线开启后可拔 USB；设备重启后可能需再插 USB 开启 adbd TCP。
 
-本次固定产物：Release `v2.4.0` 的 `glasses-display-2.4.0-debug.apk`
+本次固定产物：Release `v2.4.1` 的 `glasses-display-2.4.1-debug.apk`
 
-SHA-256：`80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`
+SHA-256：`9dec6a440f54badee7b6633801018679aef85312419557bd86b72e61466489de`
 
 ## 不变量
 
@@ -56,7 +56,7 @@ SHA-256：`80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`
 
 运行端不需要 Android/JDK/Gradle。`scripts/glasses-control.mjs` 经 `scripts/display-release.mjs` 读取 `display-release.json`：先查 `.a5-local/device.json` 的 `apkPath`（绝对路径或相对仓库根目录；配置了但文件不存在会直接报错），再查仓库 `artifacts/glasses-display-<版本>-debug.apk`，再用 `.a5-local/artifacts/` 缓存；均无文件才下载 Release。已有文件校验错误直接停止，不用下载替换来绕过。
 
-基座仓库 `5nix/glasses-display` 和本仓库都是 **5nix 私有仓库**（2026-11-10 起）。下载优先使用已登录的 `gh release download`；没有 gh 或没登录时用 `GH_TOKEN`/`GITHUB_TOKEN` 走 GitHub Release API（`Accept: application/octet-stream`）；两者都没有就报错，提示先 `gh auth login`，不再匿名下载。下载后及安装前都按已固定 SHA 校验，不从远端 SHA256SUMS 动态信任新值。子模块克隆同样需要能访问私有仓库的 git 凭据：新电脑先 `gh auth login`（选 HTTPS，并让 gh 作为 git 凭据），再 `git clone --recurse-submodules` 或 `git submodule update --init --recursive`。
+基座仓库 `zjut-id-research/glasses-display` 和本仓库 `zjut-id-research/a5-experiments` 都是**私有仓库**（2026-11-10 起私有；2026-11-11 从 5nix 迁入 zjut-id-research，旧地址 GitHub 自动跳转）。下载优先使用已登录的 `gh release download`；没有 gh 或没登录时用 `GH_TOKEN`/`GITHUB_TOKEN` 走 GitHub Release API（`Accept: application/octet-stream`）；两者都没有就报错，提示先 `gh auth login`，不再匿名下载。下载后及安装前都按已固定 SHA 校验，不从远端 SHA256SUMS 动态信任新值。子模块克隆同样需要能访问私有仓库的 git 凭据：新电脑先 `gh auth login`（选 HTTPS，并让 gh 作为 git 凭据），再 `git clone --recurse-submodules` 或 `git submodule update --init --recursive`。
 
 离线/打包运行可手动把 APK 放进仓库 `artifacts/`，并随程序包带上已初始化的 `vendor/glasses-display/host`。这样运行机器既不用下载，也不用编译。APK 不提交进 A5 仓库，免得每次版本升级都增加仓库体积。
 
@@ -72,9 +72,15 @@ SHA-256：`80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`
 
 未在真机验证：权限预授在眼镜固件上的实际结果、旧显示端停止后的前台切换、已装 APK SHA 测量命令在眼镜上的可用性、macOS 启动器的完整真机流程、断线时 not_sent 与在途 unacknowledged 的真实网络表现。
 
+## 升级到 v2.4.1（2026-11-11，A5 与 A1 固定同一版本）
+
+- `display-release.json` 现为仓库 `zjut-id-research/glasses-display`、tag `v2.4.1`、提交 `c618242dd7310bec3bebdbcf93bdb512c43fd790`、APK `glasses-display-2.4.1-debug.apk`、SHA-256 `9dec6a440f54badee7b6633801018679aef85312419557bd86b72e61466489de`。submodule 地址同步改为新仓库（旧地址自动跳转）。A1 同版。
+- 原因：2.4.0 在 Android 12（API 31/32）眼镜上一启动就崩溃（读取 APK 内卡片字体用了 API 33 才有的方法），我们的眼镜是 Android 12；2.4.1 只修了这个问题。协议、`show_text` / `show_card` 排版和字体文件不变，A5 代码不用改，默认仍走 `show_text`。
+- 同一签名与包名，可 `adb install -r` 覆盖 2.2.x / 2.3.0 / 2.4.0。基础库变更记录写明 2.4.1 APK 已在真机验证；A5 这边未做真机验收。
+
 ## 升级到 v2.4.0（A5 与 A1 固定同一版本）
 
-- `display-release.json` 现为 tag `v2.4.0`、提交 `4174934e2bb365e3d5fc7f923cda3789e1457df5`、APK SHA-256 `80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`。A1 同版（A1 默认用设备端卡片呈现题卡）。
+- `display-release.json` 当时为 tag `v2.4.0`、提交 `4174934e2bb365e3d5fc7f923cda3789e1457df5`、APK SHA-256 `80ec72e6560e277df7010aec448fbe5bc44b37c6f20a2cdfb3a7db03a22cc677`。A1 同版（A1 默认用设备端卡片呈现题卡）。
 - 新命令 `show_card`；`show_text` / `show_image`、默认排版与亮度 1/6 不变。A5 默认仍走 `show_text`，28 条通知的发送与回执不变。
 - 可选设备端卡片（默认关闭）：设 `A5_CARD_STYLE=act_card_f0_revised` 并给 `A5_CARD_TITLE=<单行标题>` 后，每条刺激改用 glasses-display 2.4.0 的 `show_card` 呈现（正文=刺激文字，标题每条相同；PICO Sans SC 字体打包在 APK 内；标题 21px 单行、正文 28px / 行高 42px、最多 7 行，超出加省略号）。显示端不能画（旧 APK、字体缺失）时发送前拒绝、建会话时报错，不回退 `show_text`。呈现方式写入会话的版本坐标（`notification_style`、`card_title`）。不设或设为 `show_text` / `off` 即默认 `show_text`。未做真机验收。
 - 同一签名与包名，可 `adb install -r` 覆盖 2.2.x / 2.3.0。

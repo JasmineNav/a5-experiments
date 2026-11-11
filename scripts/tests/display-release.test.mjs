@@ -6,7 +6,7 @@ import {obtainDisplayApk,apkName,displayRelease} from '../display-release.mjs';
 import {execFileSync} from 'node:child_process';
 import {adbCandidates,compareVersions,configuredApkPath} from '../device-tools.mjs';
 import {localDeviceControl} from '../local-device-launch.mjs';
-const bytes=Buffer.from('test APK bytes'),release={repository:'5nix/glasses-display',tag:'v2.2.1',version:'2.2.1',sha256:createHash('sha256').update(bytes).digest('hex')};
+const bytes=Buffer.from('test APK bytes'),release={repository:'zjut-id-research/glasses-display',tag:'v2.2.1',version:'2.2.1',sha256:createHash('sha256').update(bytes).digest('hex')};
 async function fixture(fn){const root=await mkdtemp(join(tmpdir(),'a5-apk-'));try{await fn(root);}finally{await rm(root,{recursive:true,force:true});}}
 test('手动 artifacts APK 优先，无 gh/网络/Android 工具链也可运行',()=>fixture(async root=>{
  await mkdir(join(root,'artifacts'));const path=join(root,'artifacts',apkName(release));await writeFile(path,bytes);
