@@ -11,7 +11,7 @@ import pinned from '../display-release.json' with {type:'json'};
 export const displayRelease=Object.freeze({...pinned});
 export const apkName=(release=displayRelease)=>`glasses-display-${release.version}-debug.apk`;
 /** glasses-display 是私有仓库：下载必须登录，不再匿名。 */
-export const ghLoginHint='请先安装 GitHub CLI（https://cli.github.com），运行 gh auth login 登录能访问 5nix 私有仓库的账号；或设置环境变量 GH_TOKEN。也可以手动放入 artifacts/';
+export const ghLoginHint='请先安装 GitHub CLI（https://cli.github.com），运行 gh auth login 登录能访问 zjut-id-research 私有仓库的账号；或设置环境变量 GH_TOKEN。也可以手动放入 artifacts/';
 const execute=promisify(execFile);
 export async function verifyApk(path,release=displayRelease){
   const sha=createHash('sha256').update(await readFile(path)).digest('hex');
