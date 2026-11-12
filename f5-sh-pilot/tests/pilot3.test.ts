@@ -1,0 +1,480 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { fork } from 'node:child_process';
+import { createServer } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { MockGlassesAdapter } from '@a5/glasses/adapters/mock-glasses.ts';
+import { displayPayload, baseDisplayMode, SharedGlassesAdapter } from '@a5/glasses/adapters/shared-glasses.ts';
+import type { GlassesReceipt, GlassesRequest, GlassesEvent, GlassesStatus } from '@a5/glasses/contracts.ts';
+import { Store } from '@a5/desktop/store.ts';
+import { loadContent, validateContent } from '../src/pilot3/content.ts';
+import type { Content } from '../src/pilot3/content.ts';
+import { assignment, taskSequence, standard, initial, transition, view, FIELDS } from '../src/pilot3/model.ts';
+import type { State, Action } from '../src/pilot3/model.ts';
+import { Pilot3Store, evidenceLevel } from '../src/pilot3/store.ts';
+import type { Pilot3Message } from '../src/pilot3/store.ts';
+import { createPilot3App } from '../src/pilot3/app.ts';
+import { PRACTICE, initial as initial1108, configuration as configuration1108 } from '../src/pilot1108/model.ts';
+
+const content = loadContent();
+/** 可控单调时钟：测试里手动推进，验证 T0 用单调时钟而非墙钟。 */
+function fakeClock() { const c = { t: 1_000_000, wall: () => 1_762_900_000_000 + c.t, mono: () => c.t, advance(ms: number) { c.t += ms; } }; return c; }
+class CountingMock extends MockGlassesAdapter {
+  sent: GlassesRequest[] = []; confirmed: string[] = [];
+  override send(request: GlassesRequest) { this.sent.push(request); return super.send(request); }
+  override async confirm(request?: { request_id: string }) { if (request) this.confirmed.push(request.request_id); }
+}
+async function fixture(adapter = new CountingMock(), clock = fakeClock()) {
+  const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3-'));
+  const store = new Pilot3Store(join(dir, 'pilot3.sqlite'), content, adapter, clock);
+  return { dir, store, adapter, clock, async cleanup() { await store.close().catch(() => {}); await rm(dir, { recursive: true, force: true }); } };
+}
+type F = Awaited<ReturnType<typeof fixture>>;
+let commandSeq = 0;
+function act(f: F, id: string, action: Action, ms = 100) {
+  f.clock.advance(ms);
+  return f.store.command(id, `c${++commandSeq}`, f.store.get(id).revision, action);
+}
+function fill(f: F, id: string, answers?: Record<string, string>) {
+  const s = f.store.get(id); const a = answers ?? standard(s.trials[s.index].task);
+  for (const field of FIELDS) act(f, id, { type: 'input', field, value: a[field] });
+}
+/** 练习：要求 → 计算 → 誊写 → 已提交 → 继续，进入 SH01 情景页。 */
+function doPractice(f: F, id: string) {
+  act(f, id, { type: 'compute' }); fill(f, id); act(f, id, { type: 'next' }); fill(f, id); act(f, id, { type: 'next' }); act(f, id, { type: 'continue' });
+  assert.equal(f.store.get(id).stage, 'scenario');
+}
+/** 正式任务主体：情景 → 要求 → 计算 → 2 秒过渡 → 誊写 → 已提交 → 继续进入理解题。 */
+function doMainTask(f: F, id: string, computeMs = 30000) {
+  act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' });
+  f.clock.advance(computeMs); fill(f, id); act(f, id, { type: 'next' });
+  f.clock.advance(2000); act(f, id, { type: 'transcribe' }); fill(f, id); act(f, id, { type: 'next' }); act(f, id, { type: 'continue' });
+  assert.equal(f.store.get(id).stage, 'comprehension');
+}
+const interferenceAll = (v = 4) => Object.fromEntries(['disrupt_thinking', 'distract_attention', 'interrupt_progress', 'usefulness', 'timing_appropriateness', 'timeliness'].map(k => [k, v]));
+const workloadAll = (v = 3) => Object.fromEntries(['mental', 'physical', 'temporal', 'performance', 'effort', 'frustration'].map(k => [k, v]));
+function doQuestionnaire(f: F, id: string, q1 = 'read_full') {
+  const s = f.store.get(id); const q2 = s.trials[s.index].task.comprehension_q2!.correct;
+  act(f, id, { type: 'comprehension', q1, q2 });
+  if (q1 !== 'not_noticed') act(f, id, { type: 'interference', values: interferenceAll() });
+  act(f, id, { type: 'workload', values: workloadAll() });
+}
+const events = (f: F, id: string, type: string) => f.store.shared.events(id).filter(e => e.event_type === type);
+const flush = (f: F) => f.store.settleAll();
+
+test('pilot3 分配表：P01—P06 × SH01—SH03 与 03 号文件第 4 节逐格一致，每人每时机恰好 1 次', () => {
+  const expected = {
+    P01: ['T0', 'T1', 'T2'], P02: ['T1', 'T2', 'T0'], P03: ['T2', 'T0', 'T1'],
+    P04: ['T0', 'T1', 'T2'], P05: ['T1', 'T2', 'T0'], P06: ['T2', 'T0', 'T1'],
+  };
+  assert.deepEqual(Object.keys(content.assignments), Object.keys(expected));
+  for (const [p, row] of Object.entries(expected)) {
+    const a = assignment(content, p);
+    assert.deepEqual([a.SH01, a.SH02, a.SH03], row, p);
+    assert.deepEqual([...Object.values(a)].sort(), ['T0', 'T1', 'T2'], `${p} 每个时机恰好一次`);
+  }
+  for (const task of ['SH01', 'SH02', 'SH03']) for (const timing of ['T0', 'T1', 'T2'])
+    assert.equal(Object.values(content.assignments).filter(r => r[task] === timing).length, 2, `${task} ${timing} 在 6 人中出现 2 次`);
+});
+
+test('pilot3 分配：P06 以外的编号创建会话明确报错，不按循环套用', async () => {
+  for (const p of ['P07', 'P00', 'p01', 'P1', 'X01']) assert.throws(() => assignment(content, p), /不在分配表内/);
+  const f = await fixture();
+  try {
+    assert.throws(() => f.store.create('P07'), /不在分配表内/);
+    assert.equal(f.store.list().length, 0);
+    const v = f.store.create('P03');
+    assert.deepEqual(f.store.get(v.id).config.assignment, { SH01: 'T2', SH02: 'T0', SH03: 'T1' });
+    assert.throws(() => f.store.create('P03'), /已有会话/);
+    assert.deepEqual(f.store.list()[0].assignment, { SH01: 'T2', SH02: 'T0', SH03: 'T1' }, '主试首页能看出每个任务的时机');
+  } finally { await f.cleanup(); }
+});
+
+test('pilot3 材料：练习 + SH01—SH03 总费用与合格集与 03 号文件第 3 节核算表一致；顺序固定', () => {
+  const tasks = taskSequence(content);
+  assert.deepEqual(tasks.map(t => t.id), ['practice', 'SH01', 'SH02', 'SH03']);
+  assert.deepEqual(tasks.map(standard), [
+    { qualified: 'A、D', A: '1.50', B: '2.10', C: '1.70', D: '1.90' },
+    { qualified: 'B、D', A: '17.04', B: '16.97', C: '16.99', D: '16.95' },
+    { qualified: 'A、D', A: '8.96', B: '9.08', C: '8.90', D: '8.91' },
+    { qualified: 'B、C', A: '17.12', B: '16.98', C: '16.93', D: '16.88' },
+  ]);
+  // 练习沿用 pilot1108 现行练习：数值、条件、界面开关一致。
+  const practice = tasks[0];
+  assert.deepEqual(practice.rows, PRACTICE.rows);
+  assert.deepEqual(practice.requirements, PRACTICE.requirements);
+  for (const key of ['maxCost', 'maxDays', 'minPeople', 'presentation', 'scratchpad', 'taskProgress', 'taskHeader', 'submissionPage', 'confirmationTitle'] as const) assert.deepEqual(practice[key], PRACTICE[key], key);
+  assert.equal(practice.message, undefined); assert.equal(practice.transcriptionDelayMs, undefined); assert.equal(practice.scenarioPage, undefined);
+  // 三个正式任务统一同一套界面与进度规则。
+  for (const t of tasks.slice(1)) {
+    assert.equal(t.taskProgress, 'substeps-v2'); assert.equal(t.transcriptionDelayMs, 2000); assert.equal(t.scenarioPage, true);
+    assert.equal(t.submissionPage, true); assert.equal(t.completionFeedback, false); assert.equal(t.scratchpad, true); assert.equal(t.presentation, 'cards');
+  }
+});
+
+test('pilot3 材料文字：消息、情景、SH03 每月维护费、无「您的姓名」、自拟理解题、6+6 量表与锚点逐字', async () => {
+  const [sh01, sh02, sh03] = content.tasks;
+  assert.deepEqual(content.tasks.map(t => [t.message.id, t.message.text]), [
+    ['N01', '线上方案评审会，调整为13:30开始。'], ['N02', '请前往二楼服务台领取工作清单的配套材料。'], ['N03', '项目沟通会，调整到B201会议室举行。']]);
+  assert.match(sh01.requirements.context, /^现在的时间是11月6日10:00。/);
+  assert.match(sh02.requirements.context, /打印机坏了/);
+  assert.match(sh03.requirements.premise, /每月都要收一次维护费/);
+  const raw = await readFile(fileURLToPath(new URL('../content/pilot3/pilot3.json', import.meta.url)), 'utf8');
+  assert.doesNotMatch(raw.replace(/"source": "[^"]*"/, ''), /每天都要收/);
+  assert.doesNotMatch(raw, /您的姓名/);
+  assert.equal(sh01.comprehension_q2.correct, 'B');
+  assert.deepEqual(sh02.comprehension_q2.options.map(o => o.text), ['二楼服务台', '办公室', '不记得或不确定']);
+  assert.deepEqual(sh03.comprehension_q2.options.map(o => o.text), ['B201 会议室', 'A201 会议室', '不记得或不确定']);
+  assert.match(sh02.comprehension_q2.origin, /自拟.*确认采用/); assert.match(sh03.comprehension_q2.origin, /自拟.*确认采用/);
+  assert.ok(new Set(content.tasks.map(t => t.comprehension_q2.correct)).size > 1, '正确项不全在同一字母');
+  const q = content.questionnaire;
+  assert.equal(q.comprehension.q1.options[0].text, '没有注意到任何消息提示');
+  const interference = q.interference.sections.flatMap(s => s.items.map(i => i.text));
+  assert.equal(interference.length, 6);
+  assert.equal(interference[5], '信息及时性：刚才收到这条信息时，我仍有足够时间根据它调整后续的工作安排');
+  assert.deepEqual(q.interference.anchors, ['强烈不同意', '不同意', '部分不同意', '中立', '部分同意', '同意', '强烈同意']);
+  assert.deepEqual(q.workload.anchors, ['完全没有', '很低', '较低', '中立', '较高', '很高', '极高']);
+  assert.equal(q.workload.items.length, 6);
+  assert.equal(content.presentation.duration_ms, 15000); assert.equal(content.presentation.display_mode, 'tone_timed_confirmable');
+  assert.throws(() => validateContent({ ...content, assignments: { P01: { SH01: 'T0', SH02: 'T1' } } } as Content), /覆盖全部任务/);
+});
+
+for (const [participant, timing] of [['P01', 'T0'], ['P02', 'T1'], ['P03', 'T2']] as const) {
+  test(`pilot3 触发（Mock）：${participant} 的 SH01 按 ${timing} 发送 1 条，偏差与阶段有记录`, async () => {
+    const f = await fixture();
+    try {
+      const { id } = f.store.create(participant); doPractice(f, id);
+      act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' });
+      const opened = f.store.get(id).trials[1].first_compute_ms!;
+      if (timing === 'T0') {
+        f.clock.advance(59_000); f.store.fireDue(); assert.equal(f.adapter.sent.length, 0, '59 秒时不发');
+        f.clock.advance(1_050); f.store.fireDue();
+      }
+      fill(f, id); act(f, id, { type: 'next' });
+      f.clock.advance(2000); act(f, id, { type: 'transcribe' });
+      act(f, id, { type: 'input', field: 'qualified', value: 'B、D' }); act(f, id, { type: 'input', field: 'A', value: '17.04' });
+      act(f, id, { type: 'input', field: 'B', value: '1' });
+      await flush(f);
+      assert.equal(f.adapter.sent.length, 1, '每任务恰好一条');
+      const sent = f.adapter.sent[0];
+      assert.equal(sent.text, '线上方案评审会，调整为13:30开始。'); assert.equal(sent.duration_ms, 15000); assert.equal(sent.display_mode, 'tone_timed_confirmable');
+      const trig = events(f, id, 'glasses_triggered'); assert.equal(trig.length, 1);
+      const p = trig[0].payload as { timing: string; deviation_ms: number; stage_at_trigger: string; reference_elapsed_ms: number };
+      assert.equal(p.timing, timing);
+      assert.equal(p.stage_at_trigger, { T0: 'compute', T1: 'compute', T2: 'transcribe' }[timing]);
+      if (timing === 'T0') { assert.equal(p.reference_elapsed_ms, opened + 60000); assert.equal(p.deviation_ms, 50); }
+      else assert.equal(p.deviation_ms, 0);
+      const exported = f.store.export(id).trials[1];
+      assert.equal(exported.assigned_timing, timing);
+      assert.equal(exported.delivery!.status, 'accepted'); assert.equal(exported.delivery!.source, 'mock');
+      assert.equal(exported.delivery!.evidence_level, 'mock_send_accepted_no_display_evidence');
+      assert.equal(exported.message!.deviation_ms, p.deviation_ms);
+      // 后续刷新/读取视图不重发；其他时机点到达也不再发送。
+      f.store.view(id); f.clock.advance(70_000); f.store.fireDue(); f.store.tick();
+      act(f, id, { type: 'input', field: 'B', value: '16.97' });
+      await flush(f); assert.equal(f.adapter.sent.length, 1);
+    } finally { await f.cleanup(); }
+  });
+}
+
+test('pilot3 T0：到点时被试已在表单阶段照常发送并记录阶段；任务已提交则记 not_triggered 不发', async () => {
+  const f = await fixture();
+  try {
+    // P02：SH03 为 T0。先完成 SH01、SH02。
+    const { id } = f.store.create('P02'); doPractice(f, id);
+    doMainTask(f, id); doQuestionnaire(f, id); doMainTask(f, id); doQuestionnaire(f, id);
+    await flush(f); const before = f.adapter.sent.length;
+    act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' }); fill(f, id); act(f, id, { type: 'next' });
+    f.clock.advance(2000); act(f, id, { type: 'transcribe' });
+    f.clock.advance(60_000); f.store.fireDue(); await flush(f);
+    assert.equal(f.adapter.sent.length, before + 1);
+    const trig = events(f, id, 'glasses_triggered').find(e => e.stage_id === 'SH03')!;
+    assert.equal((trig.payload as { stage_at_trigger: string }).stage_at_trigger, 'transcribe');
+  } finally { await f.cleanup(); }
+  const g = await fixture();
+  try {
+    // P01：SH01 为 T0，60 秒内就提交 → 不发送。
+    const { id } = g.store.create('P01'); doPractice(g, id); doMainTask(g, id, 10_000);
+    g.clock.advance(60_000); g.store.fireDue(); await flush(g);
+    assert.equal(g.adapter.sent.length, 0);
+    const nt = events(g, id, 'glasses_not_triggered'); assert.equal(nt.length, 1);
+    assert.equal((nt[0].payload as { reason: string }).reason, 'task_submitted_before_t0_due');
+    assert.equal(g.store.export(id).trials[1].delivery!.status, 'not_triggered');
+  } finally { await g.cleanup(); }
+});
+
+test('pilot3 不重发：重复命令、恢复会话与服务重启后都不重发；在途发送重启后记 unknown', async () => {
+  const clock = fakeClock(); const adapter = new CountingMock();
+  const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3-'));
+  try {
+    let store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock);
+    const f = { dir, store, adapter, clock, cleanup: async () => {} } as F;
+    const { id } = store.create('P02'); doPractice(f, id);
+    act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' }); fill(f, id);
+    const rev = store.get(id).revision;
+    store.command(id, 'same-next', rev, { type: 'next' });
+    store.command(id, 'same-next', rev, { type: 'next' }); // 网络重试：同一命令编号
+    await store.settleAll(); assert.equal(adapter.sent.length, 1);
+    store.delete(id); store.restore(id); store.view(id);
+    await store.close();
+    store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock); f.store = store;
+    store.tick(); store.fireDue(); await store.settleAll();
+    assert.equal(adapter.sent.length, 1, '重启后不重放');
+    assert.equal(events(f, id, 'server_restarted').length, 1);
+    await store.close();
+    // 在途：数据库里留一条 send_requested，模拟进程在发送前崩溃。
+    const raw = new Store(join(dir, 'p.sqlite'));
+    const m = raw.findRequest(`p3-${id}-SH01-N01`)!; raw.intervention({ ...m, status: 'send_requested' }); raw.close();
+    store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock); f.store = store;
+    await store.settleAll();
+    assert.equal(store.export(id).trials[1].delivery!.status, 'unknown');
+    assert.equal(adapter.sent.length, 1);
+    await store.close();
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('pilot3 发送失败：记录原因、不排队、不补发', async () => {
+  const f = await fixture(new (class extends CountingMock { constructor() { super({ connected: false }); } })());
+  try {
+    const { id } = f.store.create('P02'); doPractice(f, id);
+    act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' }); fill(f, id); act(f, id, { type: 'next' });
+    await flush(f);
+    const failed = events(f, id, 'glasses_send_failed'); assert.equal(failed.length, 1);
+    assert.equal((failed[0].payload as { retry: boolean }).retry, false);
+    const d = f.store.export(id).trials[1].delivery!;
+    assert.equal(d.status, 'failed'); assert.equal(d.error, 'mock_disconnected'); assert.equal(d.evidence_level, 'mock_failed');
+    f.clock.advance(2000); act(f, id, { type: 'transcribe' }); fill(f, id); f.store.tick(); await flush(f);
+    assert.equal(f.adapter.sent.length, 1, '失败后不补发');
+    assert.equal(f.store.glasses(id).active, false, '失败消息不占用空格');
+  } finally { await f.cleanup(); }
+});
+
+test('pilot3 空格关闭：显示中按空格记录关闭与距触发时长并请求提前收起；重复与超时按键只记录不关闭', async () => {
+  const f = await fixture();
+  try {
+    const { id } = f.store.create('P02'); doPractice(f, id);
+    act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' }); fill(f, id);
+    assert.equal((await f.store.space(id, { press_id: 'early' })).disposition, 'ignored_no_active_message');
+    act(f, id, { type: 'next' }); await flush(f);
+    assert.equal(f.store.glasses(id).active, true);
+    f.clock.advance(4200);
+    const first = await f.store.space(id, { press_id: 'k1', request_id: f.adapter.sent[0].request_id, client: { code: 'Space' } });
+    assert.equal(first.disposition, 'close_requested');
+    assert.deepEqual(f.adapter.confirmed, [f.adapter.sent[0].request_id]);
+    const again = await f.store.space(id, { press_id: 'k1', request_id: f.adapter.sent[0].request_id, client: { code: 'Space' } });
+    assert.equal(again.disposition, 'close_requested'); assert.equal(f.adapter.confirmed.length, 1, '同一按键编号幂等');
+    assert.equal((await f.store.space(id, { press_id: 'k2' })).disposition, 'ignored_no_active_message');
+    const t = f.store.export(id).trials[1];
+    assert.equal(t.message!.space_dismiss!.from_trigger_ms, 4200 + 0);
+    assert.equal(t.delivery!.end!.by, 'space');
+    assert.equal(events(f, id, 'glasses_space_dismissed').length, 1);
+    assert.equal(events(f, id, 'glasses_space_ignored').length, 2);
+    assert.equal(events(f, id, 'glasses_close_result').length, 1);
+  } finally { await f.cleanup(); }
+  const g = await fixture();
+  try {
+    const { id } = g.store.create('P02'); doPractice(g, id);
+    act(g, id, { type: 'requirements' }); act(g, id, { type: 'compute' }); fill(g, id); act(g, id, { type: 'next' }); await flush(g);
+    g.clock.advance(14_900); assert.equal(g.store.glasses(id).active, true);
+    g.clock.advance(200); assert.equal(g.store.glasses(id).active, false, '满 15 秒自动结束');
+    assert.equal((await g.store.space(id, { press_id: 'late' })).disposition, 'ignored_no_active_message');
+    const d = g.store.export(id).trials[1].delivery!;
+    assert.equal(d.end!.by, 'mock_nominal_duration');
+  } finally { await g.cleanup(); }
+});
+
+test('pilot3 量表：14 题全答才可提交、无默认；5.2 页给情景与消息原文；视图不泄露正确项', async () => {
+  const f = await fixture();
+  try {
+    const { id } = f.store.create('P01'); doPractice(f, id); doMainTask(f, id);
+    const v = f.store.view(id);
+    assert.equal(v.stage, 'comprehension');
+    assert.doesNotMatch(JSON.stringify(v), /"correct"|standard|线上方案评审会，调整为/);
+    assert.throws(() => act(f, id, { type: 'comprehension', q1: 'read_full', q2: '' }), /两道理解题/);
+    assert.throws(() => act(f, id, { type: 'comprehension', q1: '', q2: 'B' }), /两道理解题/);
+    act(f, id, { type: 'comprehension', q1: 'read_full', q2: 'A' });
+    const iv = f.store.view(id);
+    assert.equal(iv.stage, 'interference');
+    assert.equal(iv.interference!.scenario, content.tasks[0].requirements.context);
+    assert.equal(iv.interference!.message_text, '线上方案评审会，调整为13:30开始。');
+    const partial = interferenceAll(); delete (partial as Record<string, number>).timeliness;
+    assert.throws(() => act(f, id, { type: 'interference', values: partial }), /6 题/);
+    assert.throws(() => act(f, id, { type: 'interference', values: interferenceAll(8) }), /6 题/);
+    act(f, id, { type: 'interference', values: interferenceAll(5) });
+    assert.throws(() => act(f, id, { type: 'workload', values: { ...workloadAll(), physical: 0 } }), /6 题/);
+    act(f, id, { type: 'workload', values: workloadAll(2) });
+    assert.equal(f.store.get(id).stage, 'scenario');
+    const q = f.store.export(id).trials[1].questionnaire!;
+    assert.deepEqual(q.comprehension, { q1: 'read_full', q2: 'A', q2_correct_key: 'B', q2_correct: false, q2_unsure: false });
+    assert.deepEqual(Object.values(q.interference!).map(x => x.value), [5, 5, 5, 5, 5, 5]);
+    assert.deepEqual(Object.values(q.workload).map(x => x.value), [2, 2, 2, 2, 2, 2]);
+  } finally { await f.cleanup(); }
+});
+
+test('pilot3 跳题：第1题选「没有注意到」时 5.2 整节不出现，导出逐题记 skipped 及原因，5.3 仍必答', async () => {
+  const f = await fixture();
+  try {
+    const { id } = f.store.create('P04'); doPractice(f, id); doMainTask(f, id);
+    act(f, id, { type: 'comprehension', q1: 'not_noticed', q2: 'C' });
+    assert.equal(f.store.get(id).stage, 'workload');
+    assert.throws(() => act(f, id, { type: 'interference', values: interferenceAll() }), /不允许/);
+    assert.throws(() => act(f, id, { type: 'workload', values: {} }), /6 题/);
+    act(f, id, { type: 'workload', values: workloadAll(4) });
+    const q = f.store.export(id).trials[1].questionnaire!;
+    assert.deepEqual(Object.values(q.interference!), Array(6).fill({ value: 'skipped', reason: 'comprehension_q1_not_noticed' }));
+    assert.deepEqual(q.interference_skipped, { reason: 'comprehension_q1_not_noticed' });
+    assert.equal(events(f, id, 'interference_skipped').length, 1);
+    assert.equal(q.comprehension.q2_unsure, true);
+  } finally { await f.cleanup(); }
+});
+
+test('pilot3 全流程：P05 三个任务各一条消息、三个时机各一次，结束页提示访谈；导出含各项字段', async () => {
+  const f = await fixture();
+  try {
+    const { id } = f.store.create('P05'); doPractice(f, id);
+    doMainTask(f, id, 65_000); doQuestionnaire(f, id);      // SH01 T1
+    doMainTask(f, id); doQuestionnaire(f, id, 'not_noticed'); // SH02 T2
+    act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' }); // SH03 T0
+    for (let i = 0; i < 61; i++) { f.clock.advance(1000); f.store.fireDue(); }
+    fill(f, id); act(f, id, { type: 'next' }); f.clock.advance(2000); act(f, id, { type: 'transcribe' }); fill(f, id); act(f, id, { type: 'next' }); act(f, id, { type: 'continue' });
+    doQuestionnaire(f, id);
+    await flush(f);
+    assert.equal(f.store.get(id).stage, 'done');
+    assert.deepEqual(f.adapter.sent.map(r => r.message_id), ['N01', 'N02', 'N03']);
+    const e = f.store.export(id);
+    assert.deepEqual(e.trials.map(t => t.assigned_timing), [null, 'T1', 'T2', 'T0']);
+    assert.deepEqual(e.trials.slice(1).map(t => t.delivery!.status), ['accepted', 'accepted', 'accepted']);
+    assert.ok(e.trials.slice(1).every(t => t.message!.deviation_ms !== null && t.message!.deviation_ms >= 0 && t.message!.deviation_ms <= 1000));
+    assert.ok(e.trials.slice(1).every(t => t.phase1_accuracy!.accuracy === 1 && t.phase2_copy_accuracy!.accuracy === 1));
+    assert.ok(e.trials.slice(1).every(t => t.timing_points.t1_point_ms !== null && t.timing_points.t2_point_ms !== null), '三个时机参照点对每个任务都记录');
+    assert.equal(e.trials[0].questionnaire, null); assert.equal(e.trials[0].delivery, null);
+    assert.equal(e.material_version, 'sh-pilot3-2026-11-12-r1');
+    assert.equal(e.intervention_history.length >= 3, true);
+    assert.ok(f.store.shared.events(id).every(ev => ev.data_kind === 'pilot3' || ev.data_kind === 'pilot3-practice'));
+  } finally { await f.cleanup(); }
+});
+
+test('pilot3 设备模式：显示端缺 timed_confirmable/提示音/15 秒时拒绝建会话；回执与事件按 request_id 合并为真机证据', async () => {
+  const caps = { commands: ['show_text', 'status', 'events', 'confirm'], display_modes: ['timed', 'confirm_until_ack', 'timed_confirmable'], text_duration_ms: { min: 1000, max: 60000 }, tone: true, tone_presets: ['notification'] };
+  class FakeDevice extends CountingMock {
+    status: GlassesStatus = { source: 'device', connected: true, ready: true, busy: false, device_id: 'adb:TEST', capabilities: caps as never };
+    override getStatus() { return this.status as never; }
+    override async send(request: GlassesRequest): Promise<GlassesReceipt> { this.sent.push(request); return { request_id: request.request_id, device_id: request.device_id, source: 'device', status: 'accepted', t_send: new Date().toISOString(), t_ack: new Date().toISOString(), t_display: null, t_hide: null, display_time_source: 'unavailable', error: null }; }
+  }
+  const adapter = new FakeDevice();
+  const f = await fixture(adapter);
+  try {
+    adapter.status = { ...adapter.status, capabilities: { ...caps, display_modes: ['timed', 'confirm_until_ack'] } as never };
+    assert.throws(() => f.store.create('P02'), /timed_confirmable/);
+    adapter.status = { ...adapter.status, capabilities: { ...caps, tone: false } as never };
+    assert.throws(() => f.store.create('P02'), /提示音/);
+    adapter.status = { ...adapter.status, connected: false };
+    assert.throws(() => f.store.create('P02'), /未连接/);
+    adapter.status = { source: 'device', connected: true, ready: true, busy: false, device_id: 'adb:TEST', capabilities: caps as never };
+    const { id } = f.store.create('P02'); doPractice(f, id);
+    act(f, id, { type: 'requirements' }); act(f, id, { type: 'compute' }); fill(f, id); act(f, id, { type: 'next' }); await flush(f);
+    assert.equal(adapter.sent[0].device_id, 'adb:TEST');
+    const rid = adapter.sent[0].request_id;
+    const ev = (kind: GlassesEvent['kind'], n: number, extra: Partial<GlassesEvent> = {}): GlassesEvent => ({ event_id: `e${n}`, request_id: rid, device_id: 'adb:TEST', kind, device_wall_ms: n, device_monotonic_ms: n, clock_id: 'c', error: null, display_mode: 'tone_timed_confirmable', duration_ms: 15000, ...extra });
+    f.store.receiveDeviceEvent(ev('cue_started', 1)); f.store.receiveDeviceEvent(ev('drawn', 2));
+    assert.equal(evidenceLevel(f.store.shared.findRequest(rid) as Pilot3Message), 'device_app_drawn');
+    f.clock.advance(3000); const press = await f.store.space(id, { press_id: 'dev1' });
+    assert.equal(press.disposition, 'close_requested'); assert.deepEqual(adapter.confirmed, [rid]);
+    f.store.receiveDeviceEvent(ev('confirmed', 3)); f.store.receiveDeviceEvent(ev('hidden', 4, { hide_reason: 'user_confirmed' }));
+    f.store.receiveDeviceEvent(ev('hidden', 4, { hide_reason: 'user_confirmed' })); // 重复回收：幂等
+    const d = f.store.export(id).trials[1].delivery!;
+    assert.equal(d.evidence_level, 'device_app_drawn_and_hidden'); assert.equal(d.cue_status, 'started');
+    assert.deepEqual(d.end, { by: 'space', elapsed_ms: d.end!.elapsed_ms, from_trigger_ms: 3000, device_hide_reason: 'user_confirmed' });
+    assert.equal(d.device_events.length, 4);
+  } finally { await f.cleanup(); }
+});
+
+test('@a5/glasses tone_timed_confirmable：映射显示端 timed_confirmable + 提示音；旧模式载荷不变；正式 SH/SL 配置仍不接受该值', async () => {
+  const base: GlassesRequest = { request_id: 'r', session_id: 's', participant_id: 'p', stage_id: 'x', message_id: 'm', text: '文字', duration_ms: 15000, device_id: 'adb:X' };
+  const tone = { preset: 'notification', duration_ms: 983, volume: 1 };
+  assert.deepEqual(displayPayload({ ...base, display_mode: 'tone_timed_confirmable' }), { ...base, display_mode: 'timed_confirmable', tone });
+  assert.deepEqual(displayPayload({ ...base, display_mode: 'tone_8500' }), { ...base, display_mode: 'timed', tone });
+  assert.deepEqual(displayPayload({ ...base, display_mode: 'legacy_8500' }), { ...base, display_mode: 'timed' });
+  assert.deepEqual(displayPayload(base), { ...base, display_mode: 'timed' });
+  assert.deepEqual(displayPayload({ ...base, display_mode: 'confirm_until_ack' }), { ...base, display_mode: 'confirm_until_ack' });
+  assert.equal(baseDisplayMode(undefined), 'timed');
+  // 默认允许时长仍为正式 SH 的 8500/11000；pilot3 显式只允许 15000。
+  assert.deepEqual(new SharedGlassesAdapter('').durationsMs, [8500, 11000]);
+  assert.deepEqual(new SharedGlassesAdapter('', { durationsMs: [15000] }).durationsMs, [15000]);
+  for (const file of ['../../packages/a5-desktop/src/config.ts', '../../packages/a5-desktop/src/engine.ts', '../../packages/a5-desktop/src/device-control.ts']) {
+    const source = await readFile(fileURLToPath(new URL(file, import.meta.url)), 'utf8');
+    assert.doesNotMatch(source, /tone_timed_confirmable/, `${file} 的模式白名单不应包含 pilot3 模式`);
+  }
+});
+
+test('pilot3 隔离：pilot1108 新会话仍为 R11 快照；pilot3 拒绝混用非 pilot3 数据库', async () => {
+  assert.equal(initial1108('x', 'P01', configuration1108('P01'), 'now').material_version, 'sh-pilot-2026-11-09-r11');
+  const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3-mix-'));
+  try {
+    const raw = new Store(join(dir, 'db.sqlite'));
+    raw.create({ id: 'old', token_hash: '', state: { schema_version: 2 } as never, snapshot: {} as never }); raw.close();
+    assert.throws(() => new Pilot3Store(join(dir, 'db.sqlite'), content, new MockGlassesAdapter()), /非 pilot3/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('pilot3 纯状态机：练习无消息无量表；T0 用单调时钟到点后才触发', () => {
+  let s: State = initial('sid', 'P01', content, { source: 'mock', device_id: null }, 'now');
+  assert.equal(s.trials[0].message, null);
+  const step = (a: Action, now: number) => { const r = transition(s, a, now, content); s = r.state; return r; };
+  step({ type: 'compute' }, 10);
+  for (const f of FIELDS) step({ type: 'input', field: f, value: standard(s.trials[0].task)[f] }, 20);
+  step({ type: 'next' }, 30); assert.equal(s.stage, 'transcribe');
+  for (const f of FIELDS) step({ type: 'input', field: f, value: standard(s.trials[0].task)[f] }, 40);
+  step({ type: 'next' }, 50); assert.equal(s.stage, 'submitted');
+  const r = step({ type: 'continue' }, 60); assert.equal(s.stage, 'scenario'); assert.equal(r.triggered.length, 0);
+  step({ type: 'requirements' }, 70); step({ type: 'compute' }, 1000);
+  assert.equal(s.trials[1].message!.due_ms, 61_000);
+  assert.equal(step({ type: 'scratchpad', value: 'a' }, 60_999).triggered.length, 0);
+  assert.deepEqual(step({ type: 'scratchpad', value: 'ab' }, 61_000).triggered, [1]);
+  assert.equal(step({ type: 'scratchpad', value: 'abc' }, 70_000).triggered.length, 0, '已触发不再触发');
+  assert.equal((view(s, content).task as Record<string, unknown>).message, undefined);
+});
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const json = async (r: Response | Promise<Response>): Promise<any> => (await r).json();
+async function freePort() {
+  const server = createServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const port = (server.address() as { port: number }).port; server.close(); await once(server, 'close'); return port;
+}
+test('pilot3 HTTP：令牌、首页、表外编号报错、空格接口与导出；实际进程可启动并经 IPC 退出', async () => {
+  const f = await fixture();
+  const server = createPilot3App(f.store); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  try {
+    const html = await (await fetch(`${base}/admin`)).text();
+    const token = html.match(/content="([a-f0-9]{64})"/)![1];
+    const h = { 'X-Pilot-Token': token, 'Content-Type': 'application/json' };
+    assert.equal((await fetch(`${base}/api/sessions`)).status, 403);
+    const bad = await fetch(`${base}/api/sessions`, { method: 'POST', headers: h, body: JSON.stringify({ participant: 'P07' }) });
+    assert.equal(bad.status, 400); assert.match((await json(bad)).error, /不在分配表内/);
+    const created = await json(fetch(`${base}/api/sessions`, { method: 'POST', headers: h, body: JSON.stringify({ participant: 'P01' }) }));
+    const list = await json(fetch(`${base}/api/sessions`, { headers: h }));
+    assert.deepEqual(list.sessions[0].assignment, { SH01: 'T0', SH02: 'T1', SH03: 'T2' });
+    assert.equal(list.glasses.source, 'mock');
+    const g = await json(fetch(`${base}/api/sessions/${created.id}/glasses`, { headers: h }));
+    assert.equal(g.active, false);
+    const sp = await json(fetch(`${base}/api/sessions/${created.id}/space`, { method: 'POST', headers: h, body: JSON.stringify({ press_id: 'x1' }) }));
+    assert.equal(sp.disposition, 'ignored_no_active_message');
+    const exp = await json(fetch(`${base}/api/sessions/${created.id}/export`, { headers: h }));
+    assert.equal(exp.experiment, 'A5-SH-pilot3');
+    for (const file of ['pilot3.js', 'pilot3.css', 'pilot.css', 'rules.js', 'feedback.js']) assert.equal((await fetch(`${base}/${file}`)).status, 200, file);
+  } finally { server.close(); await f.cleanup(); }
+  const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3-run-')); const port = await freePort();
+  try {
+    const child = fork(fileURLToPath(new URL('../src/pilot3/server.ts', import.meta.url)), [], { env: { ...process.env, PORT: String(port), A5_PILOT3_RUNTIME_DIR: dir, A5_GLASSES_MODE: 'mock' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    let out = ''; child.stdout!.on('data', d => { out += d; });
+    for (let i = 0; i < 50 && !out.includes('pilot 3'); i++) await new Promise(r => setTimeout(r, 100));
+    const health = await json(fetch(`http://127.0.0.1:${port}/api/health`));
+    assert.deepEqual([health.ok, health.experiment_id, health.glasses_source], [true, 'A5-SH-pilot3', 'mock']);
+    child.send({ type: 'a5:shutdown' }); const [code] = await once(child, 'exit'); assert.equal(code, 0);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

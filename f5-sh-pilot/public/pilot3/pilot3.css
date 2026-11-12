@@ -1,0 +1,18 @@
+/* pilot 3（2）在 pilot1108 R11 样式上只补充量表与主试页所需样式。 */
+.q-card{max-width:980px;margin:0 auto}
+.q-card h2{margin-top:0}
+.q-block{border:1px solid #dce5ed;border-radius:10px;padding:18px 20px;margin:18px 0;background:#fff}
+.q-block legend,.q-block .q-title{font-weight:600;padding:0 4px}
+.q-option{display:flex;align-items:center;gap:10px;border:1px solid #dce5ed;border-radius:6px;padding:10px 14px;margin:8px 0;cursor:pointer}
+.q-option:has(input:checked){border-color:#1476a5;background:#eef6fb}
+.likert{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.likert label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;text-align:center;border:1px solid #dce5ed;border-radius:6px;padding:8px 2px;cursor:pointer}
+.likert label:has(input:checked){border-color:#1476a5;background:#eef6fb}
+.review{background:#f4f8fb;border-left:4px solid #1476a5;padding:12px 16px;margin:12px 0;border-radius:4px}
+.review p{margin:6px 0}
+.section-title{margin:22px 0 4px;font-size:17px}
+.assign-table{border-collapse:collapse;margin:10px 0}
+.assign-table th,.assign-table td{border:1px solid #d1d9e2;padding:4px 12px;text-align:center}
+.glasses-status{font-size:14px}
+.glasses-status.bad{color:#a12b2b}
+@media(max-width:850px){.likert{grid-template-columns:repeat(4,1fr)}}
