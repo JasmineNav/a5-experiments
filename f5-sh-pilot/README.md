@@ -49,3 +49,7 @@ Windows项目已配置 `.a5-local/device.json` 时，启动器自动使用项目
 ## 11-08 材料可行性 pilot（独立入口）
 
 `npm run start:pilot --workspace=f5-sh-pilot`，默认本机5173。不会替换本README原流程，不发眼镜消息；启动、配置、日志和待确认项见 [PILOT-1108.md](PILOT-1108.md)。
+
+## pilot 3（2）· 3 种时机可操作性验证（独立入口）
+
+`npm run start:pilot3 --workspace=f5-sh-pilot`，默认本机5176。练习 + SH01—SH03，按 P01—P06 拉丁方在 T0/T1/T2 经 `@a5/glasses` 发眼镜消息（提示音 + 15 秒 + 空格关闭），任务后 2 + 6 + 6 题量表；不改正式 SH 与 pilot1108。说明见 [PILOT3.md](PILOT3.md)，本轮完成情况见 [PILOT3-2026-11-12-完成情况.md](PILOT3-2026-11-12-完成情况.md)。
