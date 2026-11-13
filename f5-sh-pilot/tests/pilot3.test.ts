@@ -11,7 +11,7 @@ import { MockGlassesAdapter } from '@a5/glasses/adapters/mock-glasses.ts';
 import { displayPayload, baseDisplayMode, SharedGlassesAdapter } from '@a5/glasses/adapters/shared-glasses.ts';
 import type { GlassesReceipt, GlassesRequest, GlassesEvent, GlassesStatus } from '@a5/glasses/contracts.ts';
 import { Store } from '@a5/desktop/store.ts';
-import { loadContent, validateContent } from '../src/pilot3/content.ts';
+import { loadContent, validateContent, interferenceItems } from '../src/pilot3/content.ts';
 import type { Content } from '../src/pilot3/content.ts';
 import { assignment, taskSequence, standard, initial, transition, view, FIELDS } from '../src/pilot3/model.ts';
 import type { State, Action } from '../src/pilot3/model.ts';
@@ -55,12 +55,14 @@ function doMainTask(f: F, id: string, computeMs = 30000) {
   f.clock.advance(2000); act(f, id, { type: 'transcribe' }); fill(f, id); act(f, id, { type: 'next' }); act(f, id, { type: 'continue' });
   assert.equal(f.store.get(id).stage, 'comprehension');
 }
-const interferenceAll = (v = 4) => Object.fromEntries(['disrupt_thinking', 'distract_attention', 'interrupt_progress', 'usefulness', 'timing_appropriateness', 'timeliness'].map(k => [k, v]));
+const NOTIFICATION_KEYS = ['disrupt_thinking', 'distract_attention', 'interrupt_progress', 'usefulness', 'timing_appropriateness', 'timeliness'];
+const PROACTIVE_KEYS = [...NOTIFICATION_KEYS.slice(0, 5), 'help_still_needed'];
+const interferenceAll = (v = 4, keys = NOTIFICATION_KEYS) => Object.fromEntries(keys.map(k => [k, v]));
 const workloadAll = (v = 3) => Object.fromEntries(['mental', 'physical', 'temporal', 'performance', 'effort', 'frustration'].map(k => [k, v]));
 function doQuestionnaire(f: F, id: string, q1 = 'read_full') {
   const s = f.store.get(id); const q2 = s.trials[s.index].task.comprehension_q2!.correct;
   act(f, id, { type: 'comprehension', q1, q2 });
-  if (q1 !== 'not_noticed') act(f, id, { type: 'interference', values: interferenceAll() });
+  if (q1 !== 'not_noticed') act(f, id, { type: 'interference', values: interferenceAll(4, s.trials[s.index].task.message_type === 'proactive' ? PROACTIVE_KEYS : NOTIFICATION_KEYS) });
   act(f, id, { type: 'workload', values: workloadAll() });
 }
 const events = (f: F, id: string, type: string) => f.store.shared.events(id).filter(e => e.event_type === type);
@@ -116,9 +118,9 @@ test('pilot3 材料：练习 + SH01—SH03 总费用与合格集与 03 号文件
   }
 });
 
-test('pilot3 材料文字（r2）：通知/主动服务信息、情景微调、SH03 每月维护费、无「您的姓名」、理解题跟信息走、6+6 量表与锚点逐字', async () => {
+test('pilot3 材料文字（r3）：通知/主动服务信息、情景微调、SH03 每月维护费、无「您的姓名」、理解题跟信息走、6+6 量表与锚点逐字', async () => {
   const [sh01, sh02, sh03] = content.tasks;
-  assert.equal(content.material_version, 'sh-pilot3-2026-11-13-r2');
+  assert.equal(content.material_version, 'sh-pilot3-2026-11-13-r3');
   const msg = (type: string) => content.tasks.map(t => [t.messages[type].id, t.messages[type].text]);
   assert.deepEqual(msg('notification'), [
     ['N01', '线上方案评审会，调整为13:30开始。'], ['N02', '请前往二楼服务台领取工作清单的配套材料。'], ['N03', '项目沟通会，调整到B201会议室举行。']]);
@@ -139,10 +141,14 @@ test('pilot3 材料文字（r2）：通知/主动服务信息、情景微调、S
   assert.deepEqual(sh02.messages.notification.comprehension_q2.options.map(o => o.text), ['二楼服务台', '办公室', '不记得或不确定']);
   assert.deepEqual(sh03.messages.notification.comprehension_q2.options.map(o => o.text), ['B201 会议室', 'A201 会议室', '不记得或不确定']);
   assert.match(sh02.messages.notification.comprehension_q2.origin, /自拟.*确认采用/); assert.match(sh03.messages.notification.comprehension_q2.origin, /自拟.*确认采用/);
-  // 主动服务信息的第2题问的是信息本身，正确项须出现在信息原文里；为自拟待确认。
+  // ChRonic 2026-11-13 确认的 SH02/SH03 情景逐字（无「打印机坏了」「提前5分钟发送会议资料」）。
+  assert.equal(sh02.requirements.context, '现在的时间是11月10日14:00。你正在安排场地准备工作。今天还要提交工作清单和配套材料。');
+  assert.equal(sh03.requirements.context, '现在的时间是11月13日15:30。你正在为体验设备筛选租赁方案。今天16:00有项目沟通会，需要说明设备租赁安排。');
+  assert.doesNotMatch(raw.replace(/"source": "[^"]*"/, ''), /提前5分钟/);
+  // 主动服务信息的第2题问的是信息本身，正确项须出现在信息原文里；自拟、ChRonic 2026-11-13 确认采用。
   for (const [i, q] of q2('proactive').entries()) {
     assert.ok(content.tasks[i].messages.proactive.text.includes(q.options.find(o => o.key === q.correct)!.text), `${q.question} 正确项在信息原文中`);
-    assert.match(q.origin, /自拟.*待张雨欣确认/);
+    assert.match(q.origin, /自拟.*ChRonic 2026-11-13 确认采用/);
   }
   for (const type of ['notification', 'proactive']) assert.ok(new Set(q2(type).map(q => q.correct)).size > 1, '正确项不全在同一字母');
   const q = content.questionnaire;
@@ -150,6 +156,14 @@ test('pilot3 材料文字（r2）：通知/主动服务信息、情景微调、S
   const interference = q.interference.sections.flatMap(s => s.items.map(i => i.text));
   assert.equal(interference.length, 6);
   assert.equal(interference[5], '信息及时性：刚才收到这条信息时，我仍有足够时间根据它调整后续的工作安排');
+  // 5.2 第6题按组：通知组保持原题；主动服务组换为 ChRonic 2026-11-13 确认的新题，用新 key，前 5 题两组相同。
+  const notif = interferenceItems(content, 'notification'), pro = interferenceItems(content, 'proactive');
+  assert.deepEqual(notif.map(i => i.key), NOTIFICATION_KEYS); assert.deepEqual(pro.map(i => i.key), PROACTIVE_KEYS);
+  assert.equal(notif[5].text, '信息及时性：刚才收到这条信息时，我仍有足够时间根据它调整后续的工作安排');
+  assert.equal(pro[5].text, '我认为收到这条服务建议时，我仍然需要这项帮助。');
+  assert.deepEqual(pro.slice(0, 5), notif.slice(0, 5));
+  const badVariant = structuredClone(content); badVariant.questionnaire.interference.variants!.proactive.replace.timeliness.key = 'usefulness';
+  assert.throws(() => validateContent(badVariant), /独立 key/);
   assert.deepEqual(q.interference.anchors, ['强烈不同意', '不同意', '部分不同意', '中立', '部分同意', '同意', '强烈同意']);
   assert.deepEqual(q.workload.anchors, ['完全没有', '很低', '较低', '中立', '较高', '很高', '极高']);
   assert.equal(q.workload.items.length, 6);
@@ -160,11 +174,11 @@ test('pilot3 材料文字（r2）：通知/主动服务信息、情景微调、S
   assert.throws(() => validateContent(noA02), /SH02 缺少主动服务信息/);
 });
 
-test('pilot3 r2 信息分组：P01—P03 收 N01—N03，P04—P06 收 A01—A03；时机表不变；理解题与 5.2 原文随信息', async () => {
+test('pilot3 r3 信息分组：P01—P03 收 N01—N03，P04—P06 收 A01—A03；时机表不变；理解题与 5.2 原文随信息', async () => {
   for (const [participant, ids, type] of [['P01', ['N01', 'N02', 'N03'], 'notification'], ['P03', ['N01', 'N02', 'N03'], 'notification'],
     ['P04', ['A01', 'A02', 'A03'], 'proactive'], ['P06', ['A01', 'A02', 'A03'], 'proactive']] as const) {
     const s = initial('x', participant, content, { source: 'mock', device_id: null }, 'now');
-    assert.equal(s.material_version, 'sh-pilot3-2026-11-13-r2');
+    assert.equal(s.material_version, 'sh-pilot3-2026-11-13-r3');
     assert.equal(s.config.message_type, type);
     assert.deepEqual(s.trials.slice(1).map(t => t.message!.message_id), ids, participant);
     assert.deepEqual(s.trials.slice(1).map(t => t.task.comprehension_q2!.question), content.tasks.map(t => t.messages[type].comprehension_q2.question));
@@ -179,8 +193,19 @@ test('pilot3 r2 信息分组：P01—P03 收 N01—N03，P04—P06 收 A01—A03
     assert.equal(v.comprehension.q2.question, '眼镜信息说可以帮你把方案的比较内容整理成什么？');
     assert.doesNotMatch(JSON.stringify(f.store.view(id)), /"correct"/);
     act(f, id, { type: 'comprehension', q1: 'read_full', q2: 'A' });
-    assert.equal(f.store.view(id).interference!.message_text, '四套方案的比较内容，可以帮你整理成评审汇报提纲。');
+    const iv = f.store.view(id).interference!;
+    assert.equal(iv.message_text, '四套方案的比较内容，可以帮你整理成评审汇报提纲。');
+    assert.deepEqual(iv.sections.flatMap(x => x.items.map(i => i.key)), PROACTIVE_KEYS);
+    assert.equal(iv.sections[1].items[2].text, '我认为收到这条服务建议时，我仍然需要这项帮助。');
+    assert.throws(() => act(f, id, { type: 'interference', values: interferenceAll(5) }), /6 题/, '主动服务组不接受原第6题 key');
+    act(f, id, { type: 'interference', values: { ...interferenceAll(5, PROACTIVE_KEYS), help_still_needed: 6 } });
+    act(f, id1, { type: 'comprehension', q1: 'read_full', q2: 'B' });
+    assert.deepEqual(f.store.view(id1).interference!.sections.flatMap(x => x.items.map(i => i.key)), NOTIFICATION_KEYS);
+    act(f, id1, { type: 'interference', values: interferenceAll(3) });
+    assert.deepEqual(Object.keys(f.store.export(id1).trials[1].questionnaire!.interference!), NOTIFICATION_KEYS);
     const e = f.store.export(id);
+    assert.deepEqual(Object.keys(e.trials[1].questionnaire!.interference!), PROACTIVE_KEYS);
+    assert.deepEqual(e.trials[1].questionnaire!.interference!.help_still_needed, { value: 6 });
     assert.equal(e.message_type, 'proactive');
     assert.equal(e.trials[1].message_type, 'proactive'); assert.equal(e.trials[0].message_type, null);
     assert.equal(e.trials[1].message!.message_id, 'A01'); assert.equal(e.trials[1].message!.request_id, `p3-${id}-SH01-A01`);
@@ -190,7 +215,31 @@ test('pilot3 r2 信息分组：P01—P03 收 N01—N03，P04—P06 收 A01—A03
   } finally { await f.cleanup(); }
 });
 
-test('pilot3 r1 兼容：旧版材料存档仍可载入；r1 建的会话在 r2 服务下继续用自己的快照（N01—N03、旧情景）', async () => {
+test('pilot3 r2 兼容：r2 存档可载入；r2 主动服务组会话升级后仍用原第6题（timeliness），新会话用 help_still_needed', async () => {
+  const r2 = loadContent(fileURLToPath(new URL('../content/pilot3/archive/sh-pilot3-2026-11-13-r2.json', import.meta.url)));
+  assert.equal(r2.material_version, 'sh-pilot3-2026-11-13-r2');
+  assert.deepEqual(interferenceItems(r2, 'proactive').map(i => i.key), NOTIFICATION_KEYS);
+  const clock = fakeClock(); const adapter = new CountingMock();
+  const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3-'));
+  try {
+    let store = new Pilot3Store(join(dir, 'p.sqlite'), r2, adapter, clock);
+    const f = { dir, store, adapter, clock, cleanup: async () => {} } as F;
+    const { id } = store.create('P04'); doPractice(f, id);
+    await store.close();
+    store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock); f.store = store;
+    doMainTask(f, id); act(f, id, { type: 'comprehension', q1: 'read_full', q2: 'A' });
+    assert.deepEqual(store.view(id).interference!.sections.flatMap(x => x.items.map(i => i.key)), NOTIFICATION_KEYS);
+    act(f, id, { type: 'interference', values: interferenceAll(4) });
+    const e = store.export(id);
+    assert.equal(e.material_version, 'sh-pilot3-2026-11-13-r2'); assert.equal(e.message_type, 'proactive');
+    assert.deepEqual(Object.keys(e.trials[1].questionnaire!.interference!), NOTIFICATION_KEYS);
+    const { id: fresh } = store.create('P05');
+    assert.equal(store.export(fresh).material_version, 'sh-pilot3-2026-11-13-r3');
+    await store.close();
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('pilot3 r1 兼容：旧版材料存档仍可载入；r1 建的会话在当前服务下继续用自己的快照（N01—N03、旧情景）', async () => {
   const r1Path = fileURLToPath(new URL('../content/pilot3/archive/sh-pilot3-2026-11-12-r1.json', import.meta.url));
   const r1 = loadContent(r1Path);
   assert.equal(r1.material_version, 'sh-pilot3-2026-11-12-r1');
@@ -203,7 +252,7 @@ test('pilot3 r1 兼容：旧版材料存档仍可载入；r1 建的会话在 r2 
     const f = { dir, store, adapter, clock, cleanup: async () => {} } as F;
     const { id } = store.create('P05'); doPractice(f, id);
     await store.close();
-    store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock); f.store = store; // 升级到 r2 后重启
+    store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock); f.store = store; // 升级到当前版本后重启
     doMainTask(f, id, 65_000); await flush(f);
     assert.deepEqual(adapter.sent.map(r => r.message_id), ['N01']);
     const e = store.export(id);
@@ -213,7 +262,7 @@ test('pilot3 r1 兼容：旧版材料存档仍可载入；r1 建的会话在 r2 
     assert.match(store.view(id).interference!.scenario, /13:00—13:45/);
     assert.equal(store.export(id).trials[1].questionnaire!.comprehension.q2_correct, true);
     const { id: fresh } = store.create('P04');
-    assert.equal(store.export(fresh).material_version, 'sh-pilot3-2026-11-13-r2');
+    assert.equal(store.export(fresh).material_version, 'sh-pilot3-2026-11-13-r3');
     await store.close();
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
@@ -428,7 +477,8 @@ test('pilot3 全流程：P05（主动服务信息）三个任务各一条消息�
     assert.ok(e.trials.slice(1).every(t => t.phase1_accuracy!.accuracy === 1 && t.phase2_copy_accuracy!.accuracy === 1));
     assert.ok(e.trials.slice(1).every(t => t.timing_points.t1_point_ms !== null && t.timing_points.t2_point_ms !== null), '三个时机参照点对每个任务都记录');
     assert.equal(e.trials[0].questionnaire, null); assert.equal(e.trials[0].delivery, null);
-    assert.equal(e.material_version, 'sh-pilot3-2026-11-13-r2');
+    assert.equal(e.material_version, 'sh-pilot3-2026-11-13-r3');
+    assert.deepEqual(Object.keys(e.trials[1].questionnaire!.interference!), PROACTIVE_KEYS, 'P05 导出 5.2 第6列为 help_still_needed');
     assert.equal(e.intervention_history.length >= 3, true);
     assert.ok(f.store.shared.events(id).every(ev => ev.data_kind === 'pilot3' || ev.data_kind === 'pilot3-practice'));
   } finally { await f.cleanup(); }

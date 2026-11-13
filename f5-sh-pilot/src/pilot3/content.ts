@@ -31,7 +31,9 @@ export interface Content {
   tasks: ContentTask[];
   questionnaire: {
     comprehension: { title: string; instruction: string; q1: { question: string; options: Option[]; skip_interference_on: string } };
-    interference: { title: string; review_hint: string; anchors: string[]; sections: { title: string; items: ScaleItem[] }[] };
+    interference: { title: string; review_hint: string; anchors: string[]; sections: { title: string; items: ScaleItem[] }[];
+      /** r3 起：按信息类型替换条目（key → 新条目，新条目用新 key，导出列可区分）；未列出的类型用原题。 */
+      variants?: Record<string, { replace: Record<string, ScaleItem & { origin?: string }> }> };
     workload: { title: string; anchors: string[]; items: ScaleItem[] };
   };
 }
@@ -85,6 +87,18 @@ export function validateContent(c: Content) {
   if (c.questionnaire?.interference?.anchors?.length !== 7 || c.questionnaire?.workload?.anchors?.length !== 7) errors.push('两套量表必须是 7 点锚点。');
   const keys = [...(c.questionnaire?.interference?.sections ?? []).flatMap(s => s.items), ...(c.questionnaire?.workload?.items ?? [])].map(i => i.key);
   if (new Set(keys).size !== keys.length) errors.push('量表条目 key 重复。');
+  for (const [type, variant] of Object.entries(c.questionnaire?.interference?.variants ?? {})) {
+    if (!c.message_types?.[type]) errors.push(`干扰量表变体 ${type} 不是有效的信息类型。`);
+    for (const [from, item] of Object.entries(variant.replace ?? {})) {
+      if (!keys.includes(from)) errors.push(`干扰量表变体 ${type} 替换的条目 ${from} 不存在。`);
+      if (!item?.key || !item.text?.trim() || keys.includes(item.key)) errors.push(`干扰量表变体 ${type} 的新条目必须有独立 key 与题面。`);
+    }
+  }
   if (errors.length) throw new Error(`pilot3 内容无效：${errors.join('；')}`);
 }
-export const interferenceItems = (c: Content) => c.questionnaire.interference.sections.flatMap(s => s.items);
+/** 该信息类型实际使用的 5.2 各节（r3：主动服务组第6题替换为 help_still_needed）。 */
+export function interferenceSections(c: Content, type = 'notification') {
+  const replace = c.questionnaire.interference.variants?.[type]?.replace ?? {};
+  return c.questionnaire.interference.sections.map(s => ({ title: s.title, items: s.items.map(i => replace[i.key] ? { key: replace[i.key].key, text: replace[i.key].text } : i) }));
+}
+export const interferenceItems = (c: Content, type = 'notification') => interferenceSections(c, type).flatMap(s => s.items);

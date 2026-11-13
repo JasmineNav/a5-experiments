@@ -1,7 +1,7 @@
 import { feeFilled, taskProgress } from '../../public/pilot1108/rules.js';
 import { FIELDS, PLANS, standard, score, complete, emptyAnswers } from '../pilot1108/model.ts';
 import type { Answers, Field, Task as Task1108 } from '../pilot1108/model.ts';
-import { TIMINGS, interferenceItems } from './content.ts';
+import { TIMINGS, interferenceItems, interferenceSections } from './content.ts';
 import type { Content, ContentTask, Option, Q2, Timing } from './content.ts';
 /**
  * A5 pilot 3（2）：静态任务 3 种介入时机可操作性验证。
@@ -205,7 +205,7 @@ export function transition(previous: State, action: Action, now: number, content
       state.stage = 'workload'; emit('questionnaire_opened', { section: 'workload' });
     } else { state.stage = 'interference'; emit('questionnaire_opened', { section: 'interference' }); }
   } else if (action.type === 'interference' && state.stage === 'interference') {
-    if (!validRatings(action.values, interferenceItems(content).map(i => i.key))) throw new Error('请完成干扰量表全部 6 题（1—7）。');
+    if (!validRatings(action.values, interferenceItems(content, t.task.message_type).map(i => i.key))) throw new Error('请完成干扰量表全部 6 题（1—7）。');
     t.interference = { ...action.values }; emit('interference_answered', t.interference);
     state.stage = 'workload'; emit('questionnaire_opened', { section: 'workload' });
   } else if (action.type === 'workload' && state.stage === 'workload') {
@@ -242,7 +242,7 @@ export function summary(t: Trial, content: Content) {
   const q2 = t.task.comprehension_q2;
   const step1_ms = t.step1_end_ms === null ? null : t.step1_end_ms - t.started_ms;
   const step2_ms = t.step2_end_ms === null || t.step2_start_ms === null ? null : t.step2_end_ms - t.step2_start_ms;
-  const interference = t.task.practice ? null : Object.fromEntries(interferenceItems(content).map(i => [i.key,
+  const interference = t.task.practice ? null : Object.fromEntries(interferenceItems(content, t.task.message_type).map(i => [i.key,
     t.interference_skipped ? { value: 'skipped', reason: t.interference_skipped.reason } : t.interference ? { value: t.interference[i.key] } : { value: null }]));
   return {
     task_id: t.task.id, practice: t.task.practice, assigned_timing: t.message?.timing ?? null,
@@ -286,7 +286,7 @@ export function view(state: State, content: Content, glasses: unknown = null) {
       q1: { question: q.comprehension.q1.question, options: publicOptions(q.comprehension.q1.options) },
       q2: { question: comprehension_q2!.question, options: publicOptions(comprehension_q2!.options) } } } : {}),
     ...(state.stage === 'interference' ? { interference: { title: q.interference.title, review_hint: q.interference.review_hint, anchors: q.interference.anchors,
-      scenario: t.task.requirements!.context, message_text: message!.text, sections: q.interference.sections } } : {}),
+      scenario: t.task.requirements!.context, message_text: message!.text, sections: interferenceSections(content, t.task.message_type) } } : {}),
     ...(state.stage === 'workload' ? { workload: { title: q.workload.title, anchors: q.workload.anchors, items: q.workload.items } } : {}),
     glasses };
 }
