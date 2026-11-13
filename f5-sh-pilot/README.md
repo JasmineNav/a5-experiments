@@ -52,4 +52,4 @@ Windows项目已配置 `.a5-local/device.json` 时，启动器自动使用项目
 
 ## pilot 3（2）· 3 种时机可操作性验证（独立入口）
 
-`npm run start:pilot3 --workspace=f5-sh-pilot`，默认本机5176。练习 + SH01—SH03，按 P01—P06 拉丁方在 T0/T1/T2 经 `@a5/glasses` 发眼镜消息（提示音 + 15 秒 + 空格关闭），P01—P03 收通知信息、P04—P06 收主动服务信息（材料 r2），任务后 2 + 6 + 6 题量表；不改正式 SH 与 pilot1108。说明见 [PILOT3.md](PILOT3.md)，完成情况与 11-13 补充见 [PILOT3-2026-11-12-完成情况.md](PILOT3-2026-11-12-完成情况.md)。
+`npm run start:pilot3 --workspace=f5-sh-pilot`，默认本机5176。练习 + SH01—SH03，按 P01—P06 拉丁方在 T0/T1/T2 经 `@a5/glasses` 发眼镜消息（提示音 + 15 秒 + 空格关闭），P01—P03 收通知信息、P04—P06 收主动服务信息（材料 r3），任务后 2 + 6 + 6 题量表；不改正式 SH 与 pilot1108。说明见 [PILOT3.md](PILOT3.md)，完成情况与 11-13 补充见 [PILOT3-2026-11-12-完成情况.md](PILOT3-2026-11-12-完成情况.md)。
