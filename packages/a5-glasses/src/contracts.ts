@@ -1,6 +1,7 @@
 import type {Capabilities,Tone} from '@lab/glasses-display';
 // 眼镜通信契约：消息请求、回执、设备事件与适配器接口。各实验分项（静态桌面、动态行走等）共用。
-export type DisplayMode = 'legacy_8500' | 'tone_8500' | 'confirm_until_ack';
+/** tone_timed_confirmable：提示音 + 固定最长时长自动隐藏 + 可提前 confirm（共享显示端 timed_confirmable）。只供独立 pilot 显式使用；正式 SH/SL 的配置校验不接受此值。 */
+export type DisplayMode = 'legacy_8500' | 'tone_8500' | 'confirm_until_ack' | 'tone_timed_confirmable';
 
 export interface GlassesRequest {
   request_id: string;

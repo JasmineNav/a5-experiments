@@ -23,7 +23,10 @@ export function cardOptionFromEnv(env:Record<string,string|undefined>=process.en
   return {style_id:style,title};
 }
 /** 实验模式保留在 A5；共享层只收通用显示/音调。 */
-export function displayPayload(request:GlassesRequest){return {...request,display_mode:request.display_mode==='confirm_until_ack'?'confirm_until_ack':'timed',...(request.display_mode==='tone_8500'?{tone:{preset:'notification',duration_ms:983,volume:1}}:{})};}
+/** A5 模式到显示端 display_mode：confirm_until_ack 原样；tone_timed_confirmable → timed_confirmable（满时长自动隐藏，也接受提前 confirm）；其余为 timed。 */
+export function baseDisplayMode(mode:GlassesRequest['display_mode']):'timed'|'confirm_until_ack'|'timed_confirmable'{return mode==='confirm_until_ack'?'confirm_until_ack':mode==='tone_timed_confirmable'?'timed_confirmable':'timed';}
+const toned=(mode:GlassesRequest['display_mode'])=>mode==='tone_8500'||mode==='tone_timed_confirmable';
+export function displayPayload(request:GlassesRequest){return {...request,display_mode:baseDisplayMode(request.display_mode),...(toned(request.display_mode)?{tone:{preset:'notification',duration_ms:983,volume:1}}:{})};}
 /** show_card 载荷：显示参数同 show_text，正文=刺激文字，不带 text 字段。 */
 export function cardPayload(request:GlassesRequest,card:CardOption){const {text,...rest}=displayPayload(request);return {...rest,style_id:card.style_id,title:card.title,body:text};}
 export class SharedGlassesAdapter implements GlassesAdapter {
@@ -62,7 +65,7 @@ export class SharedGlassesAdapter implements GlassesAdapter {
     if(request.device_id!==state.device_id)throw new PreSendError('device_binding_mismatch');
     if(!request.text.trim()||Buffer.byteLength(request.text)>16000||!this.durationsMs.includes(request.duration_ms))throw new PreSendError('device_invalid_stimulus');
     const caps=state.capabilities;
-    if(!caps||!caps.commands.includes('show_text')||!caps.display_modes.includes(request.display_mode==='confirm_until_ack'?'confirm_until_ack':'timed')||request.duration_ms<caps.text_duration_ms.min||request.duration_ms>caps.text_duration_ms.max||request.display_mode==='tone_8500'&&(!caps.tone||!caps.tone_presets?.includes('notification')))throw new PreSendError('device_capability_missing');
+    if(!caps||!caps.commands.includes('show_text')||!caps.display_modes.includes(baseDisplayMode(request.display_mode))||request.duration_ms<caps.text_duration_ms.min||request.duration_ms>caps.text_duration_ms.max||toned(request.display_mode)&&(!caps.tone||!caps.tone_presets?.includes('notification')))throw new PreSendError('device_capability_missing');
     if(this.card){
       // 不回退 show_text：显示端不能画卡片（旧 APK、字体缺失）就在发送前拒绝。
       const support=cardStyleSupport(caps,this.card.style_id);if(!support.supported)throw new PreSendError(support.reason??'device_capability_missing');
@@ -95,7 +98,7 @@ export class SharedGlassesAdapter implements GlassesAdapter {
   cancel(request:{request_id:string;device_id?:string}){return this.control('cancel',request);}
   async pollEvents(receive:(event:GlassesEvent)=>void){
     if(this.polling)return this.polling;
-    this.polling=(async()=>{await this.client?.pollEvents((e:DisplayEvent)=>receive((e.display_mode==='timed'||e.display_mode==='timed_confirmable'?{...e,display_mode:e.tone?'tone_8500':'legacy_8500'}:e) as unknown as GlassesEvent));})();
+    this.polling=(async()=>{await this.client?.pollEvents((e:DisplayEvent)=>receive((e.display_mode==='timed_confirmable'&&e.tone?{...e,display_mode:'tone_timed_confirmable'}:e.display_mode==='timed'||e.display_mode==='timed_confirmable'?{...e,display_mode:e.tone?'tone_8500':'legacy_8500'}:e) as unknown as GlassesEvent));})();
     try{await this.polling;}finally{this.polling=undefined;}
   }
   async close(){await this.client?.close();await this.polling;}
