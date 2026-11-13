@@ -213,8 +213,10 @@ async function download(id) {
   } catch (error) { showError(error.message); }
 }
 const assignText = a => Object.entries(a).map(([task, timing]) => `${task}:${timing}`).join(' · ');
+let messageTypes = { notification: '通知信息', proactive: '主动服务信息' };
+const typeName = t => messageTypes[t ?? 'notification'] ?? t ?? '';
 function sessionRows(sessions, deleted = false) {
-  return sessions.map(s => `<div class="session"><span>${escape(s.participant)} · ${escape(s.stage)} · ${escape(assignText(s.assignment))} · ${s.delivery_source === 'mock' ? 'Mock' : '真机'}</span><span>${deleted ? `<button data-restore="${s.id}" class="secondary">恢复记录</button>` : `<button data-resume="${s.id}" class="secondary">${s.stage === 'done' ? '查看完成页' : '恢复'}</button>`}<button data-export="${s.id}" class="secondary">导出</button>${deleted ? '' : `<button data-delete="${s.id}" data-participant="${escape(s.participant)}" class="danger">删除</button>`}</span></div>`).join('');
+  return sessions.map(s => `<div class="session"><span>${escape(s.participant)} · ${escape(s.stage)} · ${escape(assignText(s.assignment))} · ${escape(typeName(s.message_type))} · ${s.delivery_source === 'mock' ? 'Mock' : '真机'}</span><span>${deleted ? `<button data-restore="${s.id}" class="secondary">恢复记录</button>` : `<button data-resume="${s.id}" class="secondary">${s.stage === 'done' ? '查看完成页' : '恢复'}</button>`}<button data-export="${s.id}" class="secondary">导出</button>${deleted ? '' : `<button data-delete="${s.id}" data-participant="${escape(s.participant)}" class="danger">删除</button>`}</span></div>`).join('');
 }
 async function changeRecord(button, id, action) {
   button.disabled = true;
@@ -236,9 +238,11 @@ async function home() {
   clearError(); save.textContent = ''; current = null;
   try {
     const data = await api('/api/sessions');
+    messageTypes = data.message_types ?? messageTypes;
+    const kind = p => typeName(data.participant_message_type?.[p]);
     const tasks = Object.keys(Object.values(data.assignments)[0] ?? {});
-    const table = `<table class="assign-table"><thead><tr><th>被试</th>${tasks.map(t => `<th>${escape(t)}</th>`).join('')}</tr></thead><tbody>${Object.entries(data.assignments).map(([p, row]) => `<tr><th>${escape(p)}</th>${tasks.map(t => `<td>${escape(row[t])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    app.innerHTML = `<div class="setup"><h1>pilot 3（2）· 主试设置</h1><p>练习（无消息、无量表）→ SH01 活动执行 → SH02 场地布置 → SH03 设备租赁。每个正式任务按分配的时机向眼镜发送 1 条消息；提交后依次填写理解题、干扰量表、任务负荷量表。</p><form id="create" class="panel"><label class="field">被试编号<select name="participant" required><option value="">请选择</option>${Object.keys(data.assignments).map(p => `<option value="${escape(p)}">${escape(p)}（${escape(assignText(data.assignments[p]))}）</option>`).join('')}</select></label><p class="hint">时机分配按拉丁方表固定（材料版本 ${escape(data.material_version)}），创建会话时写入快照。T0：计算页首次打开满60秒；T1：计算页点「下一步」；T2：表单页开始填写方案B总费用。</p>${table}<button type="submit">开始练习</button></form>${glassesPanel(data.glasses)}<section class="panel"><h2>已有会话</h2>${sessionRows(data.sessions) || '<p>暂无会话</p>'}</section><details id="deleted-records" class="panel"><summary>已删除记录（${(data.deleted_sessions ?? []).length}）</summary><p class="hint">删除的记录可恢复或导出。同一编号一次只能保留一条未删除记录。</p>${sessionRows(data.deleted_sessions ?? [], true) || '<p>暂无已删除记录</p>'}</details></div>`;
+    const table = `<table class="assign-table"><thead><tr><th>被试</th>${tasks.map(t => `<th>${escape(t)}</th>`).join('')}<th>信息类型</th></tr></thead><tbody>${Object.entries(data.assignments).map(([p, row]) => `<tr><th>${escape(p)}</th>${tasks.map(t => `<td>${escape(row[t])}</td>`).join('')}<td>${escape(kind(p))}</td></tr>`).join('')}</tbody></table>`;
+    app.innerHTML = `<div class="setup"><h1>pilot 3（2）· 主试设置</h1><p>练习（无消息、无量表）→ SH01 活动执行 → SH02 场地布置 → SH03 设备租赁。每个正式任务按分配的时机向眼镜发送 1 条消息（P01—P03 收通知信息，P04—P06 收主动服务信息）；提交后依次填写理解题、干扰量表、任务负荷量表。</p><form id="create" class="panel"><label class="field">被试编号<select name="participant" required><option value="">请选择</option>${Object.keys(data.assignments).map(p => `<option value="${escape(p)}">${escape(p)}（${escape(assignText(data.assignments[p]))}，${escape(kind(p))}）</option>`).join('')}</select></label><p class="hint">时机分配按拉丁方表固定（材料版本 ${escape(data.material_version)}），创建会话时写入快照。T0：计算页首次打开满60秒；T1：计算页点「下一步」；T2：表单页开始填写方案B总费用。</p>${table}<button type="submit">开始练习</button></form>${glassesPanel(data.glasses)}<section class="panel"><h2>已有会话</h2>${sessionRows(data.sessions) || '<p>暂无会话</p>'}</section><details id="deleted-records" class="panel"><summary>已删除记录（${(data.deleted_sessions ?? []).length}）</summary><p class="hint">删除的记录可恢复或导出。同一编号一次只能保留一条未删除记录。</p>${sessionRows(data.deleted_sessions ?? [], true) || '<p>暂无已删除记录</p>'}</details></div>`;
     const form = document.querySelector('#create');
     form.onsubmit = async event => {
       event.preventDefault(); clearError(); const button = form.querySelector('button'); button.disabled = true;

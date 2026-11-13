@@ -77,7 +77,7 @@ export class Pilot3Store {
   list(deleted = false) {
     return (deleted ? this.shared.deletedIds() : this.shared.ids()).reverse().map(id => {
       const s = this.get(id, true);
-      return { id, participant: s.participant, stage: s.stage, created_at: s.created_at, assignment: s.config.assignment,
+      return { id, participant: s.participant, stage: s.stage, created_at: s.created_at, assignment: s.config.assignment, message_type: s.config.message_type ?? 'notification',
         delivery_source: s.config.delivery_source, material_version: s.material_version, deleted_at: s.deleted?.deleted_at ?? null };
     });
   }
@@ -101,7 +101,7 @@ export class Pilot3Store {
       if (this.list().some(s => s.participant === participant)) throw new Error('此编号已有会话，请恢复会话；重测请先删除原记录。');
       this.shared.create({ id, token_hash: '', state, snapshot: { material_version: state.material_version, content: structuredClone(this.content),
         tasks: state.trials.map(t => structuredClone(t.task)), presentation: structuredClone(this.content.presentation) } });
-      this.append(state, [{ type: 'session_created', elapsed_ms: 0, task_id: state.trials[0].task.id, data: { assignment: state.config.assignment,
+      this.append(state, [{ type: 'session_created', elapsed_ms: 0, task_id: state.trials[0].task.id, data: { assignment: state.config.assignment, message_type: state.config.message_type ?? 'notification',
         material_version: state.material_version, presentation: this.content.presentation, adapter: status } }]);
     });
     this.clocks.set(id, { base: this.clock.mono(), offset: 0 });
@@ -333,7 +333,7 @@ export class Pilot3Store {
     return {
       exported_at: this.wall(), experiment: 'A5-SH-pilot3', material_version: state.material_version,
       clock: '公共 Clock 单调时钟毫秒（elapsed_ms）；重启停机时间不计入，server_restarted 标记不连续；received_at 为带时区墙钟（UTC ISO，分析时换算 Asia/Taipei）',
-      presentation: content.presentation, assignment: state.config.assignment, delivery_source: state.config.delivery_source, device_id: state.config.device_id,
+      presentation: content.presentation, assignment: state.config.assignment, message_type: state.config.message_type ?? 'notification', delivery_source: state.config.delivery_source, device_id: state.config.device_id,
       evidence_note: 'Mock 发送只证明程序按时机调用了模拟适配器，不是眼镜呈现证据；真机 drawn/hidden/cue_started 是显示端应用记账，不等于光学出光或被试听到。',
       trials: state.trials.map(t => ({ ...summary(t, content), delivery: delivery(t, messages.find(m => m.stage_id === t.task.id) ?? null) })),
       state, events, state_history: this.shared.stateLog(id), intervention_history: messages.flatMap(m => this.shared.interventionHistory(id, m.stage_id)),

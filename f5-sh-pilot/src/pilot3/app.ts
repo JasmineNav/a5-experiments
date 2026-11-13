@@ -48,7 +48,7 @@ export function createPilot3App(store: Pilot3Store) {
         send(200, glassesStatus(store)); return;
       }
       if (path === '/api/sessions' && req.method === 'GET') {
-        send(200, { sessions: store.list(), deleted_sessions: store.list(true), assignments: store.content.assignments, timings: store.content.timings,
+        send(200, { sessions: store.list(), deleted_sessions: store.list(true), assignments: store.content.assignments, message_types: store.content.message_types, participant_message_type: store.content.participant_message_type, timings: store.content.timings,
           presentation: store.content.presentation, material_version: store.content.material_version, glasses: glassesStatus(store) }); return;
       }
       if (path === '/api/sessions' && req.method === 'POST') {

@@ -116,21 +116,35 @@ test('pilot3 材料：练习 + SH01—SH03 总费用与合格集与 03 号文件
   }
 });
 
-test('pilot3 材料文字：消息、情景、SH03 每月维护费、无「您的姓名」、自拟理解题、6+6 量表与锚点逐字', async () => {
+test('pilot3 材料文字（r2）：通知/主动服务信息、情景微调、SH03 每月维护费、无「您的姓名」、理解题跟信息走、6+6 量表与锚点逐字', async () => {
   const [sh01, sh02, sh03] = content.tasks;
-  assert.deepEqual(content.tasks.map(t => [t.message.id, t.message.text]), [
+  assert.equal(content.material_version, 'sh-pilot3-2026-11-13-r2');
+  const msg = (type: string) => content.tasks.map(t => [t.messages[type].id, t.messages[type].text]);
+  assert.deepEqual(msg('notification'), [
     ['N01', '线上方案评审会，调整为13:30开始。'], ['N02', '请前往二楼服务台领取工作清单的配套材料。'], ['N03', '项目沟通会，调整到B201会议室举行。']]);
-  assert.match(sh01.requirements.context, /^现在的时间是11月6日10:00。/);
-  assert.match(sh02.requirements.context, /打印机坏了/);
+  // 张雨欣 2026-11-13 消息逐字，与她表格「正文（修改后）」列一致。
+  assert.deepEqual(msg('proactive'), [
+    ['A01', '四套方案的比较内容，可以帮你整理成评审汇报提纲。'], ['A02', '场地布置方案的执行事项，可以帮你整理进工作清单。'], ['A03', '设备租赁方案的主要差异，可以帮你整理成汇报表。']]);
+  assert.deepEqual(content.participant_message_type, { P01: 'notification', P02: 'notification', P03: 'notification', P04: 'proactive', P05: 'proactive', P06: 'proactive' });
+  assert.deepEqual(content.tasks.map(t => t.requirements.context), [
+    '现在的时间是11月6日10:00。你正在筛选活动方案。今天还需要参加14:00的线上评审会。',
+    '现在的时间是11月10日14:00。你正在安排场地准备工作。今天还要提交工作清单和配套材料。',
+    '现在的时间是11月13日15:30。你正在为体验设备筛选租赁方案。今天16:00有项目沟通会，需要说明设备租赁安排。']);
   assert.match(sh03.requirements.premise, /每月都要收一次维护费/);
   const raw = await readFile(fileURLToPath(new URL('../content/pilot3/pilot3.json', import.meta.url)), 'utf8');
-  assert.doesNotMatch(raw.replace(/"source": "[^"]*"/, ''), /每天都要收/);
+  assert.doesNotMatch(raw.replace(/"source": "[^"]*"/, ''), /每天都要收|打印机坏了/);
   assert.doesNotMatch(raw, /您的姓名/);
-  assert.equal(sh01.comprehension_q2.correct, 'B');
-  assert.deepEqual(sh02.comprehension_q2.options.map(o => o.text), ['二楼服务台', '办公室', '不记得或不确定']);
-  assert.deepEqual(sh03.comprehension_q2.options.map(o => o.text), ['B201 会议室', 'A201 会议室', '不记得或不确定']);
-  assert.match(sh02.comprehension_q2.origin, /自拟.*确认采用/); assert.match(sh03.comprehension_q2.origin, /自拟.*确认采用/);
-  assert.ok(new Set(content.tasks.map(t => t.comprehension_q2.correct)).size > 1, '正确项不全在同一字母');
+  const q2 = (type: string) => content.tasks.map(t => t.messages[type].comprehension_q2);
+  assert.equal(sh01.messages.notification.comprehension_q2.correct, 'B');
+  assert.deepEqual(sh02.messages.notification.comprehension_q2.options.map(o => o.text), ['二楼服务台', '办公室', '不记得或不确定']);
+  assert.deepEqual(sh03.messages.notification.comprehension_q2.options.map(o => o.text), ['B201 会议室', 'A201 会议室', '不记得或不确定']);
+  assert.match(sh02.messages.notification.comprehension_q2.origin, /自拟.*确认采用/); assert.match(sh03.messages.notification.comprehension_q2.origin, /自拟.*确认采用/);
+  // 主动服务信息的第2题问的是信息本身，正确项须出现在信息原文里；为自拟待确认。
+  for (const [i, q] of q2('proactive').entries()) {
+    assert.ok(content.tasks[i].messages.proactive.text.includes(q.options.find(o => o.key === q.correct)!.text), `${q.question} 正确项在信息原文中`);
+    assert.match(q.origin, /自拟.*待张雨欣确认/);
+  }
+  for (const type of ['notification', 'proactive']) assert.ok(new Set(q2(type).map(q => q.correct)).size > 1, '正确项不全在同一字母');
   const q = content.questionnaire;
   assert.equal(q.comprehension.q1.options[0].text, '没有注意到任何消息提示');
   const interference = q.interference.sections.flatMap(s => s.items.map(i => i.text));
@@ -141,6 +155,67 @@ test('pilot3 材料文字：消息、情景、SH03 每月维护费、无「您�
   assert.equal(q.workload.items.length, 6);
   assert.equal(content.presentation.duration_ms, 15000); assert.equal(content.presentation.display_mode, 'tone_timed_confirmable');
   assert.throws(() => validateContent({ ...content, assignments: { P01: { SH01: 'T0', SH02: 'T1' } } } as Content), /覆盖全部任务/);
+  assert.throws(() => validateContent({ ...content, participant_message_type: { ...content.participant_message_type, P06: 'other' } }), /P06 必须指定有效的信息类型/);
+  const noA02 = structuredClone(content); delete (noA02.tasks[1].messages as Record<string, unknown>).proactive;
+  assert.throws(() => validateContent(noA02), /SH02 缺少主动服务信息/);
+});
+
+test('pilot3 r2 信息分组：P01—P03 收 N01—N03，P04—P06 收 A01—A03；时机表不变；理解题与 5.2 原文随信息', async () => {
+  for (const [participant, ids, type] of [['P01', ['N01', 'N02', 'N03'], 'notification'], ['P03', ['N01', 'N02', 'N03'], 'notification'],
+    ['P04', ['A01', 'A02', 'A03'], 'proactive'], ['P06', ['A01', 'A02', 'A03'], 'proactive']] as const) {
+    const s = initial('x', participant, content, { source: 'mock', device_id: null }, 'now');
+    assert.equal(s.material_version, 'sh-pilot3-2026-11-13-r2');
+    assert.equal(s.config.message_type, type);
+    assert.deepEqual(s.trials.slice(1).map(t => t.message!.message_id), ids, participant);
+    assert.deepEqual(s.trials.slice(1).map(t => t.task.comprehension_q2!.question), content.tasks.map(t => t.messages[type].comprehension_q2.question));
+  }
+  const f = await fixture();
+  try {
+    const { id } = f.store.create('P04'); doPractice(f, id); doMainTask(f, id); // SH01 T0（计算 30 秒，未到 60 秒）
+    const { id: id1 } = f.store.create('P01'); doPractice(f, id1); doMainTask(f, id1, 61_000); f.store.fireDue();
+    await flush(f);
+    const v = f.store.view(id) as Record<string, any>;
+    assert.equal(v.task.message_type, undefined, '被试视图不出现信息类型');
+    assert.equal(v.comprehension.q2.question, '眼镜信息说可以帮你把方案的比较内容整理成什么？');
+    assert.doesNotMatch(JSON.stringify(f.store.view(id)), /"correct"/);
+    act(f, id, { type: 'comprehension', q1: 'read_full', q2: 'A' });
+    assert.equal(f.store.view(id).interference!.message_text, '四套方案的比较内容，可以帮你整理成评审汇报提纲。');
+    const e = f.store.export(id);
+    assert.equal(e.message_type, 'proactive');
+    assert.equal(e.trials[1].message_type, 'proactive'); assert.equal(e.trials[0].message_type, null);
+    assert.equal(e.trials[1].message!.message_id, 'A01'); assert.equal(e.trials[1].message!.request_id, `p3-${id}-SH01-A01`);
+    assert.deepEqual(e.trials[1].questionnaire!.comprehension, { q1: 'read_full', q2: 'A', q2_correct_key: 'A', q2_correct: true, q2_unsure: false });
+    assert.equal(f.store.list().find(x => x.id === id)!.message_type, 'proactive');
+    assert.equal(f.store.list().find(x => x.id === id1)!.message_type, 'notification');
+  } finally { await f.cleanup(); }
+});
+
+test('pilot3 r1 兼容：旧版材料存档仍可载入；r1 建的会话在 r2 服务下继续用自己的快照（N01—N03、旧情景）', async () => {
+  const r1Path = fileURLToPath(new URL('../content/pilot3/archive/sh-pilot3-2026-11-12-r1.json', import.meta.url));
+  const r1 = loadContent(r1Path);
+  assert.equal(r1.material_version, 'sh-pilot3-2026-11-12-r1');
+  assert.deepEqual(Object.values(r1.participant_message_type), Array(6).fill('notification'));
+  assert.match(r1.tasks[1].requirements.context, /打印机坏了/);
+  const clock = fakeClock(); const adapter = new CountingMock();
+  const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3-'));
+  try {
+    let store = new Pilot3Store(join(dir, 'p.sqlite'), r1, adapter, clock);
+    const f = { dir, store, adapter, clock, cleanup: async () => {} } as F;
+    const { id } = store.create('P05'); doPractice(f, id);
+    await store.close();
+    store = new Pilot3Store(join(dir, 'p.sqlite'), content, adapter, clock); f.store = store; // 升级到 r2 后重启
+    doMainTask(f, id, 65_000); await flush(f);
+    assert.deepEqual(adapter.sent.map(r => r.message_id), ['N01']);
+    const e = store.export(id);
+    assert.equal(e.material_version, 'sh-pilot3-2026-11-12-r1'); assert.equal(e.message_type, 'notification');
+    assert.match(e.trials[1].task_id, /SH01/);
+    act(f, id, { type: 'comprehension', q1: 'read_full', q2: 'B' });
+    assert.match(store.view(id).interference!.scenario, /13:00—13:45/);
+    assert.equal(store.export(id).trials[1].questionnaire!.comprehension.q2_correct, true);
+    const { id: fresh } = store.create('P04');
+    assert.equal(store.export(fresh).material_version, 'sh-pilot3-2026-11-13-r2');
+    await store.close();
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
 for (const [participant, timing] of [['P01', 'T0'], ['P02', 'T1'], ['P03', 'T2']] as const) {
@@ -299,7 +374,7 @@ test('pilot3 量表：14 题全答才可提交、无默认；5.2 页给情景与
     act(f, id, { type: 'comprehension', q1: 'read_full', q2: 'A' });
     const iv = f.store.view(id);
     assert.equal(iv.stage, 'interference');
-    assert.equal(iv.interference!.scenario, content.tasks[0].requirements.context);
+    assert.equal(iv.interference!.scenario, content.tasks[0].requirements.context); assert.match(iv.interference!.scenario, /^现在的时间是11月6日10:00。你正在筛选活动方案。/);
     assert.equal(iv.interference!.message_text, '线上方案评审会，调整为13:30开始。');
     const partial = interferenceAll(); delete (partial as Record<string, number>).timeliness;
     assert.throws(() => act(f, id, { type: 'interference', values: partial }), /6 题/);
@@ -332,7 +407,7 @@ test('pilot3 跳题：第1题选「没有注意到」时 5.2 整节不出现，�
   } finally { await f.cleanup(); }
 });
 
-test('pilot3 全流程：P05 三个任务各一条消息、三个时机各一次，结束页提示访谈；导出含各项字段', async () => {
+test('pilot3 全流程：P05（主动服务信息）三个任务各一条消息、三个时机各一次，结束页提示访谈；导出含各项字段', async () => {
   const f = await fixture();
   try {
     const { id } = f.store.create('P05'); doPractice(f, id);
@@ -344,7 +419,8 @@ test('pilot3 全流程：P05 三个任务各一条消息、三个时机各一次
     doQuestionnaire(f, id);
     await flush(f);
     assert.equal(f.store.get(id).stage, 'done');
-    assert.deepEqual(f.adapter.sent.map(r => r.message_id), ['N01', 'N02', 'N03']);
+    assert.deepEqual(f.adapter.sent.map(r => r.message_id), ['A01', 'A02', 'A03']);
+    assert.deepEqual(f.adapter.sent.map(r => r.text), content.tasks.map(t => t.messages.proactive.text));
     const e = f.store.export(id);
     assert.deepEqual(e.trials.map(t => t.assigned_timing), [null, 'T1', 'T2', 'T0']);
     assert.deepEqual(e.trials.slice(1).map(t => t.delivery!.status), ['accepted', 'accepted', 'accepted']);
@@ -352,7 +428,7 @@ test('pilot3 全流程：P05 三个任务各一条消息、三个时机各一次
     assert.ok(e.trials.slice(1).every(t => t.phase1_accuracy!.accuracy === 1 && t.phase2_copy_accuracy!.accuracy === 1));
     assert.ok(e.trials.slice(1).every(t => t.timing_points.t1_point_ms !== null && t.timing_points.t2_point_ms !== null), '三个时机参照点对每个任务都记录');
     assert.equal(e.trials[0].questionnaire, null); assert.equal(e.trials[0].delivery, null);
-    assert.equal(e.material_version, 'sh-pilot3-2026-11-12-r1');
+    assert.equal(e.material_version, 'sh-pilot3-2026-11-13-r2');
     assert.equal(e.intervention_history.length >= 3, true);
     assert.ok(f.store.shared.events(id).every(ev => ev.data_kind === 'pilot3' || ev.data_kind === 'pilot3-practice'));
   } finally { await f.cleanup(); }

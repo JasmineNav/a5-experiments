@@ -7,11 +7,14 @@ export const TIMINGS: readonly Timing[] = ['T0', 'T1', 'T2'];
 export type Row = [number, number, number, number];
 export interface Requirements { context: string; premise: string; cost: string; time: string; capacity: string }
 export interface Option { key: string; text: string }
+export interface Q2 { question: string; options: Option[]; correct: string; unsure: string; origin: string }
+/** 一条眼镜信息及其对应的理解题第2题（题目跟着信息内容走）。 */
+export interface ContentMessage { id: string; text: string; comprehension_q2: Q2 }
 export interface ContentTask {
   id: string; title: string; maxCost: number; maxDays: number; minPeople: number; extraMultiplier?: number;
   confirmationTitle: string; requirements: Requirements; tableHeaders?: string[]; rows: Row[];
-  message: { id: string; text: string };
-  comprehension_q2: { question: string; options: Option[]; correct: string; unsure: string; origin: string };
+  /** 按信息类型给出本任务的信息（r2 起：notification 通知信息 N01—N03，proactive 主动服务信息 A01—A03）。 */
+  messages: Record<string, ContentMessage>;
 }
 export interface ScaleItem { key: string; text: string }
 export interface Content {
@@ -19,8 +22,12 @@ export interface Content {
   presentation: { display_mode: DisplayMode; duration_ms: number; dismiss_key: 'Space'; note: string };
   timings: Record<Timing, { rule: string; delay_ms?: number; label: string }>;
   assignments: Record<string, Record<string, Timing>>;
+  /** 信息类型名称，如 notification→通知信息、proactive→主动服务信息。 */
+  message_types: Record<string, string>;
+  /** 每位被试收到哪一类信息（r2：P01—P03 通知信息，P04—P06 主动服务信息）。 */
+  participant_message_type: Record<string, string>;
   transcribe_prompt: string;
-  practice: Omit<ContentTask, 'message' | 'comprehension_q2' | 'extraMultiplier'> & { tableHeaders?: string[] };
+  practice: Omit<ContentTask, 'messages' | 'extraMultiplier'> & { tableHeaders?: string[] };
   tasks: ContentTask[];
   questionnaire: {
     comprehension: { title: string; instruction: string; q1: { question: string; options: Option[]; skip_interference_on: string } };
@@ -31,9 +38,20 @@ export interface Content {
 export const CONTENT_PATH = fileURLToPath(new URL('../../content/pilot3/pilot3.json', import.meta.url));
 /** 读取并校验内容；结构不对时启动即失败，不静默回退。 */
 export function loadContent(path = CONTENT_PATH): Content {
-  const content = JSON.parse(readFileSync(path, 'utf8')) as Content;
+  const content = normalizeContent(JSON.parse(readFileSync(path, 'utf8')));
   validateContent(content);
   return content;
+}
+/** r1（2026-11-12）文件每任务只有一条 message + comprehension_q2、全部被试收通知信息；读入时转成 r2 结构，已建会话仍用各自快照。 */
+export function normalizeContent(raw: unknown): Content {
+  const c = structuredClone(raw) as Content & { tasks: (ContentTask & { message?: { id: string; text: string }; comprehension_q2?: Q2 })[] };
+  for (const t of c.tasks ?? []) if (!t.messages && t.message) {
+    t.messages = { notification: { ...t.message, comprehension_q2: t.comprehension_q2! } };
+    delete t.message; delete t.comprehension_q2;
+  }
+  c.message_types ??= { notification: '通知信息' };
+  c.participant_message_type ??= Object.fromEntries(Object.keys(c.assignments ?? {}).map(p => [p, 'notification']));
+  return c;
 }
 export function validateContent(c: Content) {
   const errors: string[] = [];
@@ -45,9 +63,18 @@ export function validateContent(c: Content) {
   if (!ids.length || new Set(ids).size !== ids.length) errors.push('tasks 不能为空且编号不能重复。');
   for (const t of c.tasks ?? []) {
     if (!Array.isArray(t.rows) || t.rows.length !== 4 || t.rows.some(r => r.length !== 4 || r.some(v => typeof v !== 'number'))) errors.push(`${t.id} 必须有 A—D 四个方案，每行 4 个数值。`);
-    if (!t.message?.id || !t.message.text?.trim()) errors.push(`${t.id} 缺少眼镜消息。`);
-    const q = t.comprehension_q2;
-    if (!q?.question || !q.options?.some(o => o.key === q.correct) || !q.options.some(o => o.key === q.unsure) || q.correct === q.unsure) errors.push(`${t.id} 理解题第2题需要正确项与「不记得或不确定」项。`);
+    for (const type of Object.keys(c.message_types ?? {})) {
+      const m = t.messages?.[type];
+      if (!m?.id || !m.text?.trim()) { errors.push(`${t.id} 缺少${c.message_types[type]}。`); continue; }
+      const q = m.comprehension_q2;
+      if (!q?.question || !q.options?.some(o => o.key === q.correct) || !q.options.some(o => o.key === q.unsure) || q.correct === q.unsure) errors.push(`${t.id} ${m.id} 的理解题第2题需要正确项与「不记得或不确定」项。`);
+    }
+    const ids = Object.values(t.messages ?? {}).map(m => m.id);
+    if (new Set(ids).size !== ids.length) errors.push(`${t.id} 的信息编号重复。`);
+  }
+  for (const participant of Object.keys(c.assignments ?? {})) {
+    const type = c.participant_message_type?.[participant];
+    if (!type || !c.message_types?.[type]) errors.push(`${participant} 必须指定有效的信息类型。`);
   }
   for (const [participant, row] of Object.entries(c.assignments ?? {})) {
     if (Object.keys(row).length !== ids.length || ids.some(id => !TIMINGS.includes(row[id]))) errors.push(`${participant} 的分配必须覆盖全部任务且只用 T0/T1/T2。`);

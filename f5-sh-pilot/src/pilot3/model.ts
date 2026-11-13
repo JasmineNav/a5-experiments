@@ -2,7 +2,7 @@ import { feeFilled, taskProgress } from '../../public/pilot1108/rules.js';
 import { FIELDS, PLANS, standard, score, complete, emptyAnswers } from '../pilot1108/model.ts';
 import type { Answers, Field, Task as Task1108 } from '../pilot1108/model.ts';
 import { TIMINGS, interferenceItems } from './content.ts';
-import type { Content, ContentTask, Option, Timing } from './content.ts';
+import type { Content, ContentTask, Option, Q2, Timing } from './content.ts';
 /**
  * A5 pilot 3（2）：静态任务 3 种介入时机可操作性验证。
  * 界面、计分与费用格式沿用 pilot1108 R11（卡片、草稿本、substeps-v2、2 秒过渡、已提交页）；
@@ -13,10 +13,12 @@ export type { Answers, Field, Timing };
 export interface Task extends Task1108 {
   /** 正式任务的眼镜消息与理解题第2题（练习无）。 */
   message?: { id: string; text: string };
-  comprehension_q2?: ContentTask['comprehension_q2'];
+  /** r2 起：本任务信息类型（notification / proactive）；r1 快照无此字段，即通知信息。 */
+  message_type?: string;
+  comprehension_q2?: Q2;
   transcribePrompt?: string;
 }
-export interface Config { assignment: Record<string, Timing>; delivery_source: 'mock' | 'device'; device_id: string | null }
+export interface Config { assignment: Record<string, Timing>; message_type?: string; delivery_source: 'mock' | 'device'; device_id: string | null }
 export type Stage = 'scenario' | 'requirements' | 'compute' | 'loading' | 'transcribe' | 'submitted' | 'comprehension' | 'interference' | 'workload' | 'done';
 export interface MessagePlan {
   timing: Timing; message_id: string; text: string; request_id: string;
@@ -55,6 +57,12 @@ export function assignment(content: Content, participant: string): Record<string
   if (!row) throw new Error(`被试编号 ${participant} 不在分配表内：本 pilot 只有 ${Object.keys(content.assignments).join('、')}（张雨欣 2026-11-12 确认预实验 6 人），不按循环自动分配。`);
   return { ...row };
 }
+/** 被试收到的信息类型（r2：P01—P03 通知信息，P04—P06 主动服务信息）。 */
+export function messageType(content: Content, participant: string): string {
+  const type = content.participant_message_type[participant];
+  if (!type || !content.message_types[type]) throw new Error(`被试编号 ${participant} 没有指定信息类型。`);
+  return type;
+}
 const rowsOf = (rows: Content['tasks'][number]['rows']): Task['rows'] => rows.map((v, i) => ({ plan: PLANS[i], base: v[0], extra: v[1], days: v[2], people: v[3] }));
 /** 练习沿用 pilot1108 R11 练习（无情景、无进度条、无过渡、无量表、无消息）。 */
 export function practiceTask(content: Content): Task {
@@ -64,22 +72,24 @@ export function practiceTask(content: Content): Task {
     requirements: { ...p.requirements }, ...(p.tableHeaders ? { tableHeaders: [...p.tableHeaders] } : {}), rows: rowsOf(p.rows), transcribePrompt: content.transcribe_prompt };
 }
 /** 三个正式任务统一 R11 界面：情景页、卡片、草稿本、substeps-v2 进度、2 秒过渡、已提交页。 */
-export function formalTask(content: Content, t: ContentTask): Task {
+export function formalTask(content: Content, t: ContentTask, type = 'notification'): Task {
+  const m = t.messages[type];
+  if (!m) throw new Error(`${t.id} 没有${content.message_types[type] ?? type}。`);
   return { id: t.id, title: t.title, practice: false, feedback: false, maxCost: t.maxCost, maxDays: t.maxDays, minPeople: t.minPeople,
     extraMultiplier: t.extraMultiplier, scratchpad: true, scenarioPage: true, transcriptionDelayMs: 2000,
     presentation: 'cards', completionFeedback: false, submissionPage: true, taskProgress: 'substeps-v2',
     requirements: { ...t.requirements }, ...(t.tableHeaders ? { tableHeaders: [...t.tableHeaders] } : {}), confirmationTitle: t.confirmationTitle,
-    rows: rowsOf(t.rows), message: { ...t.message }, comprehension_q2: structuredClone(t.comprehension_q2), transcribePrompt: content.transcribe_prompt };
+    rows: rowsOf(t.rows), message: { id: m.id, text: m.text }, message_type: type, comprehension_q2: structuredClone(m.comprehension_q2), transcribePrompt: content.transcribe_prompt };
 }
-export function taskSequence(content: Content): Task[] { return [practiceTask(content), ...content.tasks.map(t => formalTask(content, t))]; }
+export function taskSequence(content: Content, type = 'notification'): Task[] { return [practiceTask(content), ...content.tasks.map(t => formalTask(content, t, type))]; }
 export const requestId = (sessionId: string, task: Task) => `p3-${sessionId}-${task.id}-${task.message!.id}`;
 
 export function initial(id: string, participant: string, content: Content, delivery: { source: 'mock' | 'device'; device_id: string | null }, at: string): State {
-  const plan = assignment(content, participant);
-  const config: Config = { assignment: plan, delivery_source: delivery.source, device_id: delivery.device_id };
+  const plan = assignment(content, participant), type = messageType(content, participant);
+  const config: Config = { assignment: plan, message_type: type, delivery_source: delivery.source, device_id: delivery.device_id };
   return { schema_version: 3, experiment: 'A5-SH-pilot3', material_version: content.material_version, id, participant, config, created_at: at,
     index: 0, stage: 'requirements', revision: 0, elapsed_ms: 0,
-    trials: taskSequence(content).map(task => ({ task, compute: emptyAnswers(), transcription: emptyAnswers(), source: null, scratchpad: '',
+    trials: taskSequence(content, type).map(task => ({ task, compute: emptyAnswers(), transcription: emptyAnswers(), source: null, scratchpad: '',
       started_ms: 0, requirements_started_ms: null, first_compute_ms: null, step1_end_ms: null, transcription_due_ms: null, step2_start_ms: null, step2_end_ms: null,
       t0_point_ms: null, t1_point_ms: null, t2_point_ms: null,
       message: task.practice ? null : { timing: plan[task.id], message_id: task.message!.id, text: task.message!.text, request_id: requestId(id, task),
@@ -236,6 +246,7 @@ export function summary(t: Trial, content: Content) {
     t.interference_skipped ? { value: 'skipped', reason: t.interference_skipped.reason } : t.interference ? { value: t.interference[i.key] } : { value: null }]));
   return {
     task_id: t.task.id, practice: t.task.practice, assigned_timing: t.message?.timing ?? null,
+    message_type: t.task.practice ? null : t.task.message_type ?? 'notification',
     message: t.message ? { message_id: t.message.message_id, text: t.message.text, request_id: t.message.request_id, rule: t.message.rule,
       planned_reference_ms: t.message.timing === 'T0' ? t.message.due_ms : t.message.reference_ms,
       triggered_ms: t.message.triggered_ms, deviation_ms: t.message.triggered_ms === null || t.message.reference_ms === null ? null : t.message.triggered_ms - t.message.reference_ms,
@@ -262,7 +273,7 @@ const publicOptions = (options: Option[]) => options.map(o => ({ key: o.key, tex
 /** 公开视图不含标准答案、理解题正确项；消息原文只在干扰量表页回顾时给出。 */
 export function view(state: State, content: Content, glasses: unknown = null) {
   const t = state.trials[state.index];
-  const { message, comprehension_q2, ...task } = t.task;
+  const { message, comprehension_q2, message_type: _type, ...task } = t.task;
   const q = content.questionnaire;
   return { id: state.id, participant: state.participant, stage: state.stage, revision: state.revision, experiment: state.experiment,
     ...(state.stage === 'loading' ? { loading_remaining_ms: Math.max(0, (t.transcription_due_ms ?? state.elapsed_ms) - state.elapsed_ms) } : {}),
