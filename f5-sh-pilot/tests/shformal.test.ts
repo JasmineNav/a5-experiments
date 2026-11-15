@@ -15,6 +15,7 @@ import { ShFormalStore } from '../src/shformal/store.ts';
 import { createShFormalApp } from '../src/shformal/app.ts';
 import { feeFilled, progressOf } from '../public/shformal/rules.js';
 import { loadContent as loadPilot3 } from '../src/pilot3/content.ts';
+import { fileURLToPath } from 'node:url';
 
 const content = loadContent();
 function fakeClock() { const c = { t: 1_000_000, wall: () => 1_763_200_000_000 + c.t, mono: () => c.t, advance(ms: number) { c.t += ms; } }; return c; }
@@ -168,7 +169,7 @@ test('内容校验：轮转表某列重复条件、人数不均或缺信息时�
   assert.throws(() => validateContent(bad3), /sh-formal-/);
 });
 
-test('信息与理解题：SH01—SH03 沿用 pilot3 的 N/A 原文与第2题；N04—N07、A04—A07 为新拟（两项 + 不记得或不确定）', () => {
+test('信息与理解题：SH01—SH03 沿用 pilot3 的 N/A 原文与第2题；N04—N07、A04—A07 为新拟并经确认（两项 + 不记得或不确定）', () => {
   const p3 = loadPilot3();
   for (const t of content.tasks.slice(0, 3)) {
     const old = p3.tasks.find(x => x.id === t.id)!;
@@ -180,7 +181,7 @@ test('信息与理解题：SH01—SH03 沿用 pilot3 的 N/A 原文与第2题；
   for (const t of content.tasks.slice(3)) for (const type of ['notification', 'proactive'] as const) {
     const q = t.messages[type].comprehension_q2;
     assert.equal(q.options.length, 3); assert.equal(q.options[2].text, '不记得或不确定'); assert.equal(q.unsure, 'C');
-    assert.match(q.origin, /待张雨欣审阅/);
+    assert.match(q.origin, /ChRonic 2026-11-15 确认采用/);
   }
   assert.deepEqual(content.tasks.map(t => [t.messages.notification.id, t.messages.proactive.id]).flat(),
     ['N01', 'A01', 'N02', 'A02', 'N03', 'A03', 'N04', 'A04', 'N05', 'A05', 'N06', 'A06', 'N07', 'A07']);
@@ -308,7 +309,7 @@ test('完整跑 P01：7 个任务、6 条信息；timeliness 与 help_still_need
     await f.store.settleAll();
     assert.deepEqual(f.adapter.sent.map(s => s.message_id), ['N01', 'N02', 'A03', 'A04', 'N05', 'A06']);
     const ex = f.store.export(id);
-    assert.equal(ex.experiment, 'A5-SH-formal'); assert.equal(ex.material_version, 'sh-formal-2026-11-15-r1'); assert.equal(ex.config_number, 1);
+    assert.equal(ex.experiment, 'A5-SH-formal'); assert.equal(ex.material_version, 'sh-formal-2026-11-15-r2'); assert.equal(ex.config_number, 1);
     const sh01 = ex.trials[1].questionnaire!.interference!, sh03 = ex.trials[3].questionnaire!.interference!;
     assert.equal(sh01.timeliness.value, 4); assert.equal(sh01.help_still_needed.value, 'not_applicable');
     assert.equal(sh03.help_still_needed.value, 4); assert.equal(sh03.timeliness.value, 'not_applicable');
@@ -373,9 +374,37 @@ test('HTTP：健康检查、页面与共用规则脚本可访问；只接受本�
   try {
     const port = (server.address() as AddressInfo).port, base = `http://127.0.0.1:${port}`;
     const health = await (await fetch(`${base}/api/health`)).json() as Record<string, unknown>;
-    assert.equal(health.experiment_id, 'A5-SH-formal'); assert.equal(health.material_version, 'sh-formal-2026-11-15-r1');
+    assert.equal(health.experiment_id, 'A5-SH-formal'); assert.equal(health.material_version, 'sh-formal-2026-11-15-r2');
     const html = await (await fetch(`${base}/admin`)).text(); assert.match(html, /A5 SH 正式实验/);
     const rules = await (await fetch(`${base}/rules.js`)).text(); assert.match(rules, /progressOf/);
     for (const p of ['/shformal.js', '/shformal.css', '/pilot.css']) assert.equal((await fetch(`${base}${p}`)).status, 200, p);
   } finally { server.close(); await f.cleanup(); }
+});
+
+test('r2：SH07 表头改为「每组可提供人份」；r1 存档仍可载入；r1 建的会话按自己的快照继续', async () => {
+  const sh07 = content.tasks.find(t => t.id === 'SH07')!;
+  assert.deepEqual(sh07.tableHeaders, ['每组用品费（元）', '配送费（元）', '送达时间', '每组可提供人份']);
+  assert.equal(JSON.stringify(content.tasks).includes('每组人数'), false);
+  const r1 = loadContent(fileURLToPath(new URL('../content/shformal/archive/sh-formal-2026-11-15-r1.json', import.meta.url)));
+  assert.equal(r1.material_version, 'sh-formal-2026-11-15-r1');
+  assert.equal(r1.tasks.find(t => t.id === 'SH07')!.tableHeaders[3], '每组人数');
+  // 除表头、版本、来源说明与新拟理解题来源外，r1 与 r2 材料相同。
+  const strip = (c: Content) => JSON.stringify({ ...c, material_version: '', source: '', tasks: c.tasks.map(t => ({ ...t, tableHeaders: t.tableHeaders.slice(0, 3),
+    messages: Object.fromEntries(Object.entries(t.messages).map(([k, m]) => [k, { ...m, comprehension_q2: { ...m.comprehension_q2, origin: '' } }])) })) });
+  assert.equal(strip(r1), strip(content));
+  const dir = await mkdtemp(join(tmpdir(), 'a5-shformal-r1-'));
+  try {
+    const path = join(dir, 'sh-formal.sqlite');
+    const old = new ShFormalStore(path, r1, new MockGlassesAdapter(), fakeClock());
+    const id = old.create('P01').id; await old.close();
+    const current = new ShFormalStore(path, content, new MockGlassesAdapter(), fakeClock());
+    try {
+      assert.equal(current.get(id).material_version, 'sh-formal-2026-11-15-r1');
+      assert.equal(current.get(id).trials.find(t => t.task.id === 'SH07')!.task.tableHeaders[3], '每组人数');
+      const fresh = current.create('P02').id;
+      assert.equal(current.get(fresh).material_version, 'sh-formal-2026-11-15-r2');
+      assert.equal(current.get(fresh).trials.find(t => t.task.id === 'SH07')!.task.tableHeaders[3], '每组可提供人份');
+      assert.equal(current.export(id).material_version, 'sh-formal-2026-11-15-r1');
+    } finally { await current.close(); }
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });

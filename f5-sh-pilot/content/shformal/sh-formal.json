@@ -1,6 +1,6 @@
 {
-  "material_version": "sh-formal-2026-11-15-r1",
-  "source": "张雨欣 2026-11-15 22:11《A5：SH正式实验材料+试次+程序》；ChRonic 2026-11-15 对 10 条确认的答复（SH07 两处均 ≤245 元；SH04/SH05 截止时刻含当刻；SH06 情景时间 11月19日10:00；SH05 第三条为「每包≥8套完整物料」；SH06 去掉「三个月」；SH04—SH07 标题按默认；「N-T0-」按 N-T0；T0 固定 90 秒；21 人、P01—P07 对应配置 1—7 循环；无信息任务只填负荷量表；理解题第2题沿用 pilot3 已有题、N04—N07/A04—A07 由 Terminal 新拟待审；情景以新文档为准；7 个任务后一次访谈）。",
+  "material_version": "sh-formal-2026-11-15-r2",
+  "source": "张雨欣 2026-11-15 22:11《A5：SH正式实验材料+试次+程序》；ChRonic 2026-11-15 对 10 条确认的答复（SH07 两处均 ≤245 元；SH04/SH05 截止时刻含当刻；SH06 情景时间 11月19日10:00；SH05 第三条为「每包≥8套完整物料」；SH06 去掉「三个月」；SH04—SH07 标题按默认；「N-T0-」按 N-T0；T0 固定 90 秒；21 人、P01—P07 对应配置 1—7 循环；无信息任务只填负荷量表；理解题第2题沿用 pilot3 已有题、N04—N07/A04—A07 由 Terminal 新拟待审；情景以新文档为准；7 个任务后一次访谈）。 r2（2026-11-15）：ChRonic 确认 SH07 表头「每组人数」改为「每组可提供人份」；其余材料与 r1 相同。r1 存档在 content/shformal/archive/sh-formal-2026-11-15-r1.json，已建会话按自己的快照继续。",
   "presentation": {
     "display_mode": "tone_timed_confirmable",
     "duration_ms": 15000,
@@ -613,7 +613,7 @@
             ],
             "correct": "B",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         },
         "proactive": {
@@ -637,7 +637,7 @@
             ],
             "correct": "A",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         }
       }
@@ -725,7 +725,7 @@
             ],
             "correct": "B",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         },
         "proactive": {
@@ -749,7 +749,7 @@
             ],
             "correct": "A",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         }
       }
@@ -837,7 +837,7 @@
             ],
             "correct": "A",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         },
         "proactive": {
@@ -861,7 +861,7 @@
             ],
             "correct": "B",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         }
       }
@@ -899,7 +899,7 @@
         "每组用品费（元）",
         "配送费（元）",
         "送达时间",
-        "每组人数"
+        "每组可提供人份"
       ],
       "rows": [
         [
@@ -949,7 +949,7 @@
             ],
             "correct": "B",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         },
         "proactive": {
@@ -973,7 +973,7 @@
             ],
             "correct": "A",
             "unsure": "C",
-            "origin": "Terminal 2026-11-15 按 N01 格式新拟，待张雨欣审阅（非原文）"
+            "origin": "Terminal 2026-11-15 按 N01 格式新拟，ChRonic 2026-11-15 确认采用（非原文）"
           }
         }
       }

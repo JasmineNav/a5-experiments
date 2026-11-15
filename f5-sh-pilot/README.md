@@ -56,4 +56,4 @@ Windows项目已配置 `.a5-local/device.json` 时，启动器自动使用项目
 
 ## SH 正式实验（2026-11-15，独立入口）
 
-`npm run start:shformal --workspace=f5-sh-pilot`，默认本机 5179（`/admin`）。练习 + SH01—SH07（顺序固定），21 人按 7×7 轮转表被试内分配（通知 / 主动服务 × T0/T1/T2 + 无信息），T0 为计算页打开满 90 秒；眼镜消息提示音 + 15 秒 + 空格关闭；任务内三段式进度与「任务 k/7」。代码在 `src/shformal/`、`public/shformal/`，材料在 `content/shformal/sh-formal.json`（`sh-formal-2026-11-15-r1`），数据目录 `runtime/sh-formal-1115/`；不改旧正式 SH（11 秒）、pilot3 与 pilot1108。说明见 [SH-FORMAL-2026-11-15-完成情况.md](SH-FORMAL-2026-11-15-完成情况.md)。
+`npm run start:shformal --workspace=f5-sh-pilot`，默认本机 5179（`/admin`）。练习 + SH01—SH07（顺序固定），21 人按 7×7 轮转表被试内分配（通知 / 主动服务 × T0/T1/T2 + 无信息），T0 为计算页打开满 90 秒；眼镜消息提示音 + 15 秒 + 空格关闭；任务内三段式进度与「任务 k/7」。代码在 `src/shformal/`、`public/shformal/`，材料在 `content/shformal/sh-formal.json`（`sh-formal-2026-11-15-r2`），数据目录 `runtime/sh-formal-1115/`；不改旧正式 SH（11 秒）、pilot3 与 pilot1108。说明见 [SH-FORMAL-2026-11-15-完成情况.md](SH-FORMAL-2026-11-15-完成情况.md)。
