@@ -75,7 +75,7 @@ function liveView() {
 }
 
 /* ---------- 被试页面 ---------- */
-const noticeMarkup = n => `<article class="notice"><h3>通知${n.id} · ${escape(n.title)}</h3>${n.department ? `<p class="dept">发布部门：${escape(n.department)}</p>` : ''}<p>${escape(n.text)}</p></article>`;
+const noticeMarkup = (n, l) => `<article class="notice"><h3>${escape(l.item)}${n.id} · ${escape(n.title)}</h3>${n.department ? `<p class="dept">发布部门：${escape(n.department)}</p>` : ''}<p>${escape(n.text)}</p></article>`;
 const instruction = lines => `<ul class="instruction">${lines.map(l => `<li>${escape(l)}</li>`).join('')}</ul>`;
 function render() { renderPage(); applyWidths(); }
 function renderPage() {
@@ -87,11 +87,12 @@ function renderPage() {
     document.querySelector('#start').onclick = () => go({ type: 'start' });
   } else if (v.stage === 'stage1') {
     const s = v.task.stage1, n = v.task.notices.length, multi = s.select_count > 1;
-    const options = selected => `<option value="">选择通知</option>${v.task.notices.map(x => `<option value="${x.id}" ${selected === x.id ? 'selected' : ''}>通知${x.id}</option>`).join('')}`;
+    const l = v.labels;
+    const options = selected => `<option value="">${escape(l.select_placeholder)}</option>${v.task.notices.map(x => `<option value="${x.id}" ${selected === x.id ? 'selected' : ''}>${escape(l.item)}${x.id}</option>`).join('')}`;
     app.innerHTML = `${progressMarkup(v)}<section class="card">${head}<h2>第一步：${escape(s.heading)}</h2>${instruction(s.instruction)}</section>
-      <div class="grid2"><section class="card"><h3>通知信息一览</h3><p class="hint">可查看全部 ${n} 条通知内容</p>${v.task.notices.map(noticeMarkup).join('')}</section>
+      <div class="grid2"><section class="card"><h3>${escape(l.list_title)}</h3><p class="hint">${escape(l.list_hint.replace('{n}', n))}</p>${v.task.notices.map(x => noticeMarkup(x, l)).join('')}</section>
       <section class="card"><h3>排序答题区</h3><p class="hint">${escape(s.sort_label)}</p>${v.order.map((x, i) => `<label class="sort-row"><span>第${i + 1}项</span><select data-slot="${i}" aria-label="第${i + 1}项">${options(x)}</select></label>`).join('')}
-      <h3 class="select-title">${escape(s.select_label)}</h3><p class="hint">${escape(s.select_hint)}</p><div class="choice-row">${v.task.notices.map(x => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="select" data-select value="${x.id}" ${v.selected.includes(x.id) ? 'checked' : ''}>通知${x.id}</label>`).join('')}</div>
+      <h3 class="select-title">${escape(s.select_label)}</h3><p class="hint">${escape(s.select_hint)}</p><div class="choice-row">${v.task.notices.map(x => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="select" data-select value="${x.id}" ${v.selected.includes(x.id) ? 'checked' : ''}>${escape(l.item)}${x.id}</label>`).join('')}</div>
       <p id="counter" class="counter"></p><div id="stage-notice" class="notice-box" hidden></div><button id="confirm" type="button">确认完成</button></section></div>`;
     document.querySelectorAll('[data-slot]').forEach(sel => sel.onchange = () => { refreshLive(); command({ type: 'sort', slot: Number(sel.dataset.slot), notice: sel.value ? Number(sel.value) : null }); });
     document.querySelectorAll('[data-select]').forEach(box => box.onchange = () => {
@@ -103,7 +104,7 @@ function renderPage() {
   } else if (v.stage === 'stage2') {
     const s = v.task.stage2, byId = Object.fromEntries(v.task.notices.map(x => [x.id, x]));
     app.innerHTML = `${progressMarkup(v)}<section class="card">${head}<h2>第二步：${escape(s.heading)}</h2>${instruction(s.instruction)}</section>
-      <div class="records">${v.records.map((r, i) => { const x = byId[r.notice]; return `<section class="card record"><h3>活动记录 ${i + 1}</h3><div class="origin"><h3>原始通知${x.id} · ${escape(x.title)}</h3>${x.department ? `<p class="dept">发布部门：${escape(x.department)}</p>` : ''}<p>${escape(x.text)}</p></div>${v.record_fields.map(f => `<label for="r${i}-${f.key}">${escape(f.label)}</label><input id="r${i}-${f.key}" type="text" autocomplete="off" spellcheck="false" maxlength="100" data-record="${i}" data-field="${f.key}" placeholder="${escape(f.placeholder)}" value="${escape(r.values[f.key])}">`).join('')}</section>`; }).join('')}</div>
+      <div class="records">${v.records.map((r, i) => { const x = byId[r.notice]; return `<section class="card record"><h3>活动记录 ${i + 1}</h3><div class="origin"><h3>${escape(v.labels.origin_prefix)}${x.id} · ${escape(x.title)}</h3>${x.department ? `<p class="dept">发布部门：${escape(x.department)}</p>` : ''}<p>${escape(x.text)}</p></div>${v.record_fields.map(f => `<label for="r${i}-${f.key}">${escape(f.label)}</label><input id="r${i}-${f.key}" type="text" autocomplete="off" spellcheck="false" maxlength="100" data-record="${i}" data-field="${f.key}" placeholder="${escape(f.placeholder)}" value="${escape(r.values[f.key])}">`).join('')}</section>`; }).join('')}</div>
       <section class="card"><div id="stage-notice" class="notice-box" hidden></div><button id="submit" type="button">提交登记表</button></section>`;
     document.querySelectorAll('[data-record]').forEach(input => {
       let sent = input.value;

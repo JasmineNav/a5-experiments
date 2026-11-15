@@ -26,12 +26,19 @@ export interface Content {
   tasks: SlTask[];
   questionnaire: { title: string; instruction: string; stages: { key: string; title: string }[]; anchors: string[]; items: ScaleItem[] };
   interview: string[];
+  /** r2 起：被试页面上对「通知/信息」的称呼（编号前缀、列表标题等）。r1 文件没有此项，读入时补为 r1 的「通知」措辞。 */
+  labels: Labels;
 }
+export interface Labels { item: string; list_title: string; list_hint: string; select_placeholder: string; origin_prefix: string }
+/** r1（sl-pilot3-2026-11-15-r1）页面措辞，用于旧版材料与旧会话快照。 */
+export const R1_LABELS: Labels = { item: '通知', list_title: '通知信息一览', list_hint: '可查看全部 {n} 条通知内容', select_placeholder: '选择通知', origin_prefix: '原始通知' };
+export const labelsOf = (c: Content): Labels => c.labels ?? R1_LABELS;
 export const CONTENT_PATH = fileURLToPath(new URL('../../content/pilot3sl/pilot3sl.json', import.meta.url));
 export const RECORD_KEYS = ['name', 'date', 'time', 'location'] as const;
 
 export function loadContent(path = CONTENT_PATH): Content {
   const content = JSON.parse(readFileSync(path, 'utf8')) as Content;
+  content.labels ??= R1_LABELS;
   validateContent(content);
   return content;
 }
@@ -68,5 +75,7 @@ export function validateContent(c: Content) {
   for (const i of q?.items ?? []) if (i.anchors && i.anchors.length !== 7) errors.push(`${i.key} 的专用锚点必须是 7 个。`);
   const keys = [...(q?.items ?? []).map(i => i.key), ...(q?.stages ?? []).map(s => s.key)];
   if (new Set(keys).size !== keys.length) errors.push('量表 key 重复。');
+  const l = c.labels;
+  if (!l || (['item', 'list_title', 'list_hint', 'select_placeholder', 'origin_prefix'] as const).some(k => !l[k]?.trim()) || !l.list_hint.includes('{n}')) errors.push('页面措辞 labels 不完整（list_hint 需含 {n}）。');
   if (errors.length) throw new Error(`pilot3 SL 内容无效：${errors.join('；')}`);
 }
