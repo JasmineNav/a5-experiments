@@ -1,0 +1,14 @@
+{
+  "site_version": "unmeasured-2026-11-15",
+  "measured": false,
+  "note": "现场测量后填写两处位置描述，并把 measured 改为 true、site_version 改为测量日期；已开始的会话保留各自的位置快照。",
+  "t0_spot": {
+    "label": "T0 预设点",
+    "description": "待现场测量后填写（双任务进行中、安全且符合预设条件的路段上的固定位置）"
+  },
+  "flat_entry": {
+    "label": "平直路段入口",
+    "description": "待现场测量后填写（例如目标房间 A412 前 5 米）",
+    "distance_before_target_m": 5
+  }
+}
