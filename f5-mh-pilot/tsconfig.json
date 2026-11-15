@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.base.json",
+  "include": ["src/**/*.ts", "tests/**/*.ts", "public/pilot4mh/*.d.ts"]
+}

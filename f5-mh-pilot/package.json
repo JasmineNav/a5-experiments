@@ -1,0 +1,26 @@
+{
+  "name": "f5-mh-pilot",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "A5 pilot4（2）MH01 动态高负荷：寻路 + 语音计算（不呈现信息）",
+  "engines": {
+    "node": ">=24"
+  },
+  "a5": {
+    "launcher": {
+      "entry": "src/server.ts",
+      "port": 5178,
+      "health_path": "/api/health",
+      "admin_path": "/admin"
+    }
+  },
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "doctor": "node src/doctor.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run doctor",
+    "test": "node --test tests/*.test.ts"
+  }
+}
