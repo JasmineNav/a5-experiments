@@ -53,6 +53,7 @@ function progressMarkup(v) {
 /** CSP 不允许内联 style 属性：宽度在插入后经 CSSOM 设置。 */
 function applyWidths() { document.querySelectorAll('.seg span[data-w]').forEach(el => { el.style.width = `${el.dataset.w}%`; }); }
 function refreshLive() {
+  const notice = document.querySelector('#stage-notice'); if (notice) notice.hidden = true; // 被试一改动就收起上次的提示
   const target = document.querySelector('#progress');
   if (target) { target.outerHTML = progressMarkup(liveView()); applyWidths(); }
   const counter = document.querySelector('#counter');
