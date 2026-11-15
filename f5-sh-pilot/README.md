@@ -53,3 +53,7 @@ Windows项目已配置 `.a5-local/device.json` 时，启动器自动使用项目
 ## pilot 3（2）· 3 种时机可操作性验证（独立入口）
 
 `npm run start:pilot3 --workspace=f5-sh-pilot`，默认本机5176。练习 + SH01—SH03，按 P01—P06 拉丁方在 T0/T1/T2 经 `@a5/glasses` 发眼镜消息（提示音 + 15 秒 + 空格关闭），P01—P03 收通知信息、P04—P06 收主动服务信息（材料 r3），任务后 2 + 6 + 6 题量表；不改正式 SH 与 pilot1108。说明见 [PILOT3.md](PILOT3.md)，完成情况与 11-13 补充见 [PILOT3-2026-11-12-完成情况.md](PILOT3-2026-11-12-完成情况.md)。
+
+## SH 正式实验（2026-11-15，独立入口）
+
+`npm run start:shformal --workspace=f5-sh-pilot`，默认本机 5179（`/admin`）。练习 + SH01—SH07（顺序固定），21 人按 7×7 轮转表被试内分配（通知 / 主动服务 × T0/T1/T2 + 无信息），T0 为计算页打开满 90 秒；眼镜消息提示音 + 15 秒 + 空格关闭；任务内三段式进度与「任务 k/7」。代码在 `src/shformal/`、`public/shformal/`，材料在 `content/shformal/sh-formal.json`（`sh-formal-2026-11-15-r1`），数据目录 `runtime/sh-formal-1115/`；不改旧正式 SH（11 秒）、pilot3 与 pilot1108。说明见 [SH-FORMAL-2026-11-15-完成情况.md](SH-FORMAL-2026-11-15-完成情况.md)。
