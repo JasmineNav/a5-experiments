@@ -12,7 +12,8 @@ const port = Number(process.env.PORT ?? 5178);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT必须是0—65535的整数。');
 const host = process.env.HOST ?? '0.0.0.0';
 const content = loadContent(), site = loadSite();
-const runtime = resolve(process.env.A5_PILOT4_MH_RUNTIME_DIR ?? join(import.meta.dirname, '../runtime/pilot4-mh-1115'));
+// 优先 A5_PILOT4_MH_RUNTIME_DIR；启动器传入的 A5_RUNTIME_DIR（f5-mh-pilot/runtime）下用子目录；默认同一位置
+const runtime = resolve(process.env.A5_PILOT4_MH_RUNTIME_DIR ?? join(process.env.A5_RUNTIME_DIR ?? join(import.meta.dirname, '../runtime'), 'pilot4-mh-1115'));
 await mkdir(runtime, { recursive: true });
 const store = new Pilot4MhStore(join(runtime, 'pilot4mh.sqlite'), knownVersions(content));
 const server = createPilot4MhApp(store, content, site, { port: () => { const a = server.address(); return typeof a === 'object' && a ? a.port : port; }, host });

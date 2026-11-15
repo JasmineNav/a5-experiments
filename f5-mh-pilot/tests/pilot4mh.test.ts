@@ -171,17 +171,17 @@ test('HTTP：局域网 Host 可访问（不加登录），同步后可导出 CSV
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
     const health = await fetch(`${base}/api/health`, { headers: { Host: '192.168.1.23:5178' } });
-    assert.equal(health.status, 200); assert.equal((await health.json()).glasses, 'not_connected');
+    assert.equal(health.status, 200); const hj: any = await health.json(); assert.equal(hj.glasses, 'not_connected'); assert.equal(hj.experiment_id, 'f5-mh-pilot', '启动器按目录名核对');
     const html = await fetch(`${base}/`); assert.match(await html.text(), /console\.js/);
     const b = started(); b.add('route', { mark: 't0_spot' }); answer(b, 0); b.add('route', { mark: 'target1' }); answer(b, 1);
     b.add('route', { mark: 'flat_entry' }); b.add('route', { mark: 'direction' }); b.add('route', { mark: 'target2' });
     b.add('stage', { to: 'questionnaire' }); b.add('questionnaire', { scale: 7, answers: { mental: 5, temporal: 4, effort: 5, frustration: 2, physical: 3, performance: 6 } });
     b.add('stage', { to: 'interview' }); b.add('interview', { answers: { best_moment: '直路上' } }); b.add('stage', { to: 'done' });
     const sync = await fetch(`${base}/api/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: JSON.stringify({ session_id: b.session_id, events: b.events }) });
-    assert.equal((await sync.json()).acked_through, b.events.length);
+    assert.equal(((await sync.json()) as any).acked_through, b.events.length);
     const cross = await fetch(`${base}/api/sync`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://evil.example' }, body: '{}' });
     assert.equal(cross.status, 403);
-    const list = await (await fetch(`${base}/api/sessions`)).json();
+    const list: any = await (await fetch(`${base}/api/sessions`)).json();
     assert.equal(list.length, 1); assert.equal(list[0].summary.stage, 'done'); assert.equal(list[0].summary.T2, true);
     for (const kind of ['questions', 'route', 'info', 'summary']) {
       const raw = Buffer.from(await (await fetch(`${base}/api/sessions/${b.session_id}/${kind}.csv`)).arrayBuffer());
@@ -192,10 +192,10 @@ test('HTTP：局域网 Host 可访问（不加登录），同步后可导出 CSV
     assert.match(info, /T2,1/); assert.ok(info.split('\r\n').filter(Boolean).every((l, n) => n === 0 || l.endsWith(',0')), '本 pilot 没有发送任何信息');
     const summary = await (await fetch(`${base}/api/sessions/${b.session_id}/summary.csv`)).text();
     assert.match(summary, /"\{""mental"":5/);
-    const json = await (await fetch(`${base}/api/sessions/${b.session_id}/export.json`)).json();
+    const json: any = await (await fetch(`${base}/api/sessions/${b.session_id}/export.json`)).json();
     assert.equal(json.messages_sent, 0); assert.equal(json.events.length, b.events.length); assert.equal(json.receipts.length, b.events.length);
     assert.equal(json.summary.stats.calc_end_reason, 'flat_entry');
-    const c = await (await fetch(`${base}/api/content`)).json(); assert.equal(c.content.material_version, content.material_version); assert.ok(c.content_hash);
+    const c: any = await (await fetch(`${base}/api/content`)).json(); assert.equal(c.content.material_version, content.material_version); assert.ok(c.content_hash);
   } finally { await new Promise(r => server.close(r)); done(); }
 });
 

@@ -140,7 +140,7 @@ function skipCountdown() { const c = ui.countdown; if (!c) return; clearCountdow
 const parseSaid = v => { const t = String(v ?? '').trim(); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : t.slice(0, 20); };
 function mark(kind, i, result) {
   if (questionsOf(kind)[i].mark) return;
-  stopSpeech();
+  clearCountdown(); stopSpeech();
   append('q_mark', { kind, i, result, said: parseSaid(ui.said) }); ui.said = '';
   if (kind === 'formal') { const nx = formalNext(st); if (nx.kind === 'next' && !st.formal.paused) startCountdown(() => speakQuestion('formal', nx.i, false, 'auto')); }
   else { const nx = practiceNext(st); if (nx.kind === 'next') startCountdown(() => speakQuestion('practice', nx.i, false, 'auto')); }
@@ -242,7 +242,9 @@ function questionPanel(kind) {
   else if (speaking) status = '正在播报…';
   else if (awaiting) status = `<span id="hint">等待被试作答</span>`;
   else status = `下一题：第 ${esc(q.no)} 题`;
+  const lastTts = q.tts.at(-1); const ttsBad = lastTts?.type === 'tts_end' && !lastTts.data.ok && !lastTts.data.cancelled;
   return `<div class="card"><div class="row"><div class="status">${kind === 'practice' ? '练习' : '正式'} 第 ${esc(q.no)} 题（${i + 1} / ${total}）· ${status}</div></div>
+  ${ttsBad ? `<div class="bad">语音播报失败（${esc(lastTts.data.error)}）：请重播；仍不行就由实验员读题，并在备注里记一笔。</div>` : ''}
   <div class="qtext">${esc(q.text)}</div><div>正确答案：<span class="answer">${esc(q.answer)}</span></div>
   ${awaiting ? `<label>被试说的数（可不填）</label><input data-field="said" inputmode="numeric" value="${esc(ui.said)}" autocomplete="off">
   <div class="grid3">${btn('mark', '正确', { cls: 'big correct', arg: `${kind}:${i}:correct`, disabled: paused })}${btn('mark', '错误', { cls: 'big wrong', arg: `${kind}:${i}:wrong`, disabled: paused })}${btn('mark', '未作答', { cls: 'big none', arg: `${kind}:${i}:none`, disabled: paused })}</div>

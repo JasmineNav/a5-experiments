@@ -39,10 +39,12 @@ export function createPilot4MhApp(store: Pilot4MhStore, content: Content, site: 
     try {
       const url = new URL(req.url ?? '/', 'http://localhost'); const path = url.pathname;
       if (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`)) { send(403, { error: '不接受跨站请求。' }); return; }
+      if (path === '/favicon.ico') { res.writeHead(204); res.end(); return; }
       if (req.method === 'GET' && STATIC[path]) {
         const [file, type] = STATIC[path]; res.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` }); res.end(await readFile(join(PUBLIC, file))); return;
       }
-      if (path === '/api/health' && req.method === 'GET') { send(200, { ok: true, experiment_id: EXPERIMENT, material_version: content.material_version, site_version: site.site_version, glasses: 'not_connected' }); return; }
+      // 启动器健康检查按实验目录名核对 experiment_id
+      if (path === '/api/health' && req.method === 'GET') { send(200, { ok: true, experiment_id: 'f5-mh-pilot', experiment: EXPERIMENT, material_version: content.material_version, site_version: site.site_version, glasses: 'not_connected' }); return; }
       if (path === '/api/content' && req.method === 'GET') { send(200, { content, site, content_hash: hashOf({ content, site }) }); return; }
       if (path === '/api/info' && req.method === 'GET') { send(200, { experiment_id: EXPERIMENT, material_version: content.material_version, site, host: info.host, port: info.port(), lan_urls: info.host === '127.0.0.1' || info.host === 'localhost' ? [] : lanUrls(info.port()) }); return; }
       if (path === '/api/sync' && req.method === 'POST') { const b = await body(req); send(200, store.sync(b.session_id, b.events)); return; }
