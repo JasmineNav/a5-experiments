@@ -6,6 +6,7 @@ A5 实验程序仓库（[zjut-id-research/a5-experiments](https://github.com/zju
 | --- | --- | --- |
 | [f5-sh-pilot](f5-sh-pilot/README.md) | SH 静态高负荷 | Pilot |
 | [f5-sl-pilot](f5-sl-pilot/README.md) | SL 静态低负荷 | Pilot |
+| [f5-mh-pilot](f5-mh-pilot/README.md) | MH 动态高负荷（pilot4 MH01：寻路 + 语音计算，平板操作台，不连眼镜） | Pilot |
 
 每套实验目录按 `f5-<sh|sl|mh|ml>-<版本>` 命名，内容、预分配、配置、测试和数据放在各自目录里；多个实验共用的代码放在 `packages/`：
 
