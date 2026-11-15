@@ -24,7 +24,9 @@
     "start:pilot": "node src/pilot1108/server.ts",
     "dev:pilot": "node --watch src/pilot1108/server.ts",
     "start:pilot3": "node src/pilot3/server.ts",
-    "dev:pilot3": "node --watch src/pilot3/server.ts"
+    "dev:pilot3": "node --watch src/pilot3/server.ts",
+    "start:shformal": "node src/shformal/server.ts",
+    "dev:shformal": "node --watch src/shformal/server.ts"
   },
   "dependencies": {
     "@a5/desktop": "*",
