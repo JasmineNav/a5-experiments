@@ -32,6 +32,10 @@ python scripts/build_task_content.py       # 修改题目或规则后重建 cont
 
 手动调试必须隔离数据：`PORT=5199 A5_RUNTIME_DIR=... A5_EXPORT_DIR=... node src/server.ts`，不要复用 `runtime/` 里的正式被试数据库。
 
+## pilot 3（3）SL（2026-11-15，独立入口）
+
+`npm run start:pilot3sl --workspace=f5-sl-pilot`，默认本机 5177（`/admin`）。练习 + SL01：通知排序与选择 → 照着通知填登记表 → 两个阶段分别打负荷分；全部被试有进度条，不连接眼镜、不发消息，只记录 T0/T1/T2 候选时刻。代码在 `src/pilot3sl/`、`public/pilot3sl/`，材料在 `content/pilot3sl/pilot3sl.json`，数据目录 `runtime/pilot3-sl-1115/`；不影响上面的正式 SL。说明见 [PILOT3-SL-2026-11-15-完成情况.md](PILOT3-SL-2026-11-15-完成情况.md)。
+
 ## 与SH共用的部分
 
 后台操作、配置文件格式、API、被试端界面、眼镜设备与APK、导出结构见SH的 [CONFIG](../f5-sh-pilot/CONFIG.md)、[API](../f5-sh-pilot/API.md)、[FRONTEND](../f5-sh-pilot/FRONTEND.md)、[RAYNEO](../f5-sh-pilot/RAYNEO.md)、[ARCHITECTURE](../f5-sh-pilot/ARCHITECTURE.md)；这些文档中的文件路径以 [ARCHITECTURE](../f5-sh-pilot/ARCHITECTURE.md) 的对照表为准。SL新增的导出字段与事件见 [DECISIONS.md](DECISIONS.md)。
