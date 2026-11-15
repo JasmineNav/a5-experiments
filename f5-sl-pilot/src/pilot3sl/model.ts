@@ -83,7 +83,8 @@ export function transition(input: State, action: Action, now: number, c: Content
     case 'select': {
       expect('stage1');
       if (!task.notices.some(n => n.id === action.notice) || typeof action.checked !== 'boolean') throw new Error('选择无效。');
-      const set = new Set(t.selected); if (action.checked) set.add(action.notice); else set.delete(action.notice);
+      // 只选 1 条时为单选：选中新的即替换原选择。
+      const set = new Set(task.stage1.select_count === 1 && action.checked ? [] : t.selected); if (action.checked) set.add(action.notice); else set.delete(action.notice);
       t.selected = [...set].sort((a, b) => a - b); t.counts.select_changes++;
       emit('selection_changed', { notice: action.notice, checked: action.checked, selected: [...t.selected] });
       break;
