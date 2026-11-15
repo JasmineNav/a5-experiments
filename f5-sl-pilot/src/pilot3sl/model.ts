@@ -1,4 +1,4 @@
-import { RECORD_KEYS } from './content.ts';
+import { RECORD_KEYS, labelsOf } from './content.ts';
 import type { Content, RecordAnswer, SlTask } from './content.ts';
 
 /** A5 pilot 3（3）SL 纯状态机：练习 + 正式任务；第一阶段排序与选择，确认后不能返回；第二阶段照着选中的通知填登记表；正式任务后两个阶段分别打负荷分。 */
@@ -43,11 +43,11 @@ export function initial(id: string, participant: string, c: Content, at: string)
   return state;
 }
 /** 第一阶段可确认的条件：全部位置都排了、无重复，且正好选了规定条数。返回问题说明，满足时为 null。 */
-export function stage1Problem(task: SlTask, t: Trial): string | null {
+export function stage1Problem(task: SlTask, t: Trial, item = '通知'): string | null {
   const filled = t.order.filter((x): x is number => x !== null);
-  if (filled.length !== task.notices.length) return `请把 ${task.notices.length} 条通知都排进右侧（已排 ${filled.length} 条）。`;
-  if (new Set(filled).size !== filled.length) return '每条通知只能排一次，请检查重复的编号。';
-  if (t.selected.length !== task.stage1.select_count) return `请选出 ${task.stage1.select_count} 条通知（已选 ${t.selected.length} 条）。`;
+  if (filled.length !== task.notices.length) return `请把 ${task.notices.length} 条${item}都排进右侧（已排 ${filled.length} 条）。`;
+  if (new Set(filled).size !== filled.length) return `每条${item}只能排一次，请检查重复的编号。`;
+  if (t.selected.length !== task.stage1.select_count) return `请选出 ${task.stage1.select_count} 条${item}（已选 ${t.selected.length} 条）。`;
   return null;
 }
 /** 第二阶段登记表的通知顺序：按被试自己选中的通知，按事项时间先后排列（标准答案为复盘会在前、培训在后）。 */
@@ -68,7 +68,7 @@ export function transition(input: State, action: Action, now: number, c: Content
     case 'sort': {
       expect('stage1');
       if (!Number.isInteger(action.slot) || action.slot < 0 || action.slot >= task.notices.length) throw new Error('排序位置无效。');
-      if (action.notice !== null && !task.notices.some(n => n.id === action.notice)) throw new Error('通知编号无效。');
+      if (action.notice !== null && !task.notices.some(n => n.id === action.notice)) throw new Error(`${labelsOf(c).item}编号无效。`);
       const before = t.order.filter(x => x !== null).length;
       t.order[action.slot] = action.notice; t.counts.sort_changes++;
       const filled = t.order.filter(x => x !== null).length;
@@ -91,7 +91,7 @@ export function transition(input: State, action: Action, now: number, c: Content
     }
     case 'confirm_stage1': {
       expect('stage1');
-      const problem = stage1Problem(task, t);
+      const problem = stage1Problem(task, t, labelsOf(c).item);
       if (problem) { t.counts.rejected_confirms++; emit('stage1_confirm_rejected', { reason: problem }); state.revision++; return { state, events, rejected: problem }; }
       t.times.stage1_confirmed_ms = now; t.candidates.T1 = { elapsed_ms: now };
       t.records = recordNotices(task, t.selected).map(notice => ({ notice, values: emptyRecord() }));
@@ -204,7 +204,7 @@ export function view(state: State, c: Content) {
   return { id: state.id, participant: state.participant, stage: state.stage, revision: state.revision, material_version: state.material_version,
     trial_number: state.index + 1, trial_count: state.trials.length, practice: t.practice,
     task: { id: task.id, title: task.title, scenario: task.scenario, stage1: task.stage1, stage2: task.stage2, notices },
-    progress: c.progress, record_fields: c.record_fields,
+    progress: c.progress, record_fields: c.record_fields, labels: labelsOf(c),
     order: t.order, selected: t.selected, records: t.records,
     ...(state.stage === 'questionnaire' ? { questionnaire: c.questionnaire } : {}),
     ...(state.stage === 'done' ? { interview: c.interview } : {}) };

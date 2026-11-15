@@ -8,7 +8,7 @@ import { fork } from 'node:child_process';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { Store } from '@a5/desktop/store.ts';
-import { loadContent, validateContent, sortedIds } from '../src/pilot3sl/content.ts';
+import { loadContent, validateContent, sortedIds, R1_LABELS } from '../src/pilot3sl/content.ts';
 import type { Content } from '../src/pilot3sl/content.ts';
 import { initial, transition, normalize, score, recordNotices, view } from '../src/pilot3sl/model.ts';
 import type { Action } from '../src/pilot3sl/model.ts';
@@ -52,15 +52,15 @@ function runAll(f: F, id: string) {
 const events = (f: F, id: string, type: string) => f.store.shared.events(id).filter(e => e.event_type === type);
 
 test('pilot3 SL 材料：标准答案（ChRonic 2026-11-15 确认）、登记表按时间先后、情景与题面逐字、无 SH 照搬说法', async () => {
-  assert.equal(content.material_version, 'sl-pilot3-2026-11-15-r1');
+  assert.equal(content.material_version, 'sl-pilot3-2026-11-15-r2');
   assert.deepEqual(practice.answers.order, [3, 1, 2]); assert.deepEqual(practice.answers.selected, [1]);
   assert.deepEqual(sl01.answers.order, [5, 2, 6, 3, 1, 4]); assert.deepEqual(sortedIds(sl01), [5, 2, 6, 3, 1, 4]);
   assert.deepEqual(sl01.answers.selected, [1, 5]);
   assert.deepEqual(recordNotices(sl01, sl01.answers.selected), [5, 1], '复盘会（11月18日）在前，培训（11月20日）在后');
   assert.deepEqual(recordNotices(sl01, [1, 5]).map(id => sl01.answers.records[String(id)]), ANSWERS.SL01);
   assert.deepEqual(practice.answers.records['1'], ANSWERS.practice[0]);
-  assert.equal(sl01.scenario, '当前时间：11月6日10:00\n你是新品体验活动筹备组的工作人员。你现在正在电脑上整理部门近期的工作通知，需要先按时间整理工作安排，再将其中的会议和培训信息登记到部门活动表中。\n另外，你原定明天15:00到一楼前台领取部门资料。');
-  assert.equal(practice.scenario, '你正在电脑上整理部门的工作通知，需要完成通知排序和信息登记。');
+  assert.equal(sl01.scenario, '当前时间：11月6日10:00\n你是新品体验活动筹备组的工作人员。你现在正在电脑上整理部门近期的工作信息，需要先按时间整理工作安排，再将其中的会议和培训信息登记到部门活动表中。\n另外，你原定明天15:00到一楼前台领取部门资料。');
+  assert.equal(practice.scenario, '你正在电脑上整理部门的工作信息，需要完成信息排序和信息登记。');
   assert.equal(sl01.notices.length, 6); assert.equal(practice.notices.length, 3);
   const q = content.questionnaire;
   assert.deepEqual(q.items.map(i => i.name), ['心理需求', '信息整合需求', '需要付出努力', '放松感']);
@@ -68,16 +68,50 @@ test('pilot3 SL 材料：标准答案（ChRonic 2026-11-15 确认）、登记表
   assert.deepEqual(q.items[3].anchors, ['完全不放松', '只有一点点放松', '有些放松', '放松程度中等', '比较放松', '很放松', '极其放松']);
   assert.equal(q.items[3].text, '回想刚刚在作答的过程中，您心里有多放松？');
   assert.deepEqual(q.stages.map(s => s.key), ['stage1', 'stage2']);
-  assert.deepEqual(content.progress, { enabled: true, nodes: ['整理通知顺序', '选出会议与培训', '填写登记表'] });
+  assert.deepEqual(content.progress, { enabled: true, nodes: ['整理信息顺序', '选出会议与培训', '填写登记表'] });
   const raw = await readFile(fileURLToPath(new URL('../content/pilot3sl/pilot3sl.json', import.meta.url)), 'utf8');
   assert.doesNotMatch(raw.replace(/"source": "[^"]*"/, ''), /算费用|A 方案|A方案|高负荷|心有心里|事项时间：/);
-  assert.match(content.interview[0], /^刚才一个任务里，第一步整理通知顺序、选出会议和培训，和第二步照着通知填登记表，哪个让你觉得更需要思考？/);
+  assert.match(content.interview[0], /^刚才一个任务里，第一步整理信息顺序、选出会议和培训，和第二步照着信息填登记表，哪个让你觉得更需要思考？/);
   const tied = structuredClone(content); tied.tasks[0].notices[1].sort_value = tied.tasks[0].notices[0].sort_value;
   assert.throws(() => validateContent(tied), /并列/);
   const wrong = structuredClone(content); wrong.tasks[0].answers.order = [2, 5, 6, 3, 1, 4];
   assert.throws(() => validateContent(wrong), /标准顺序与排序依据不一致/);
   const noRecord = structuredClone(content); delete noRecord.tasks[0].answers.records['5'];
   assert.throws(() => validateContent(noRecord as Content), /登记表答案/);
+});
+
+test('pilot3 SL r2 措辞（张雨欣 2026-11-15）：被试页面「通知」改为「信息」，登记表「原始通知」改为「信息」；通知正文与标题不变', async () => {
+  const raw = await readFile(fileURLToPath(new URL('../content/pilot3sl/pilot3sl.json', import.meta.url)), 'utf8');
+  const r1raw = await readFile(fileURLToPath(new URL('../content/pilot3sl/archive/sl-pilot3-2026-11-15-r1.json', import.meta.url)), 'utf8');
+  const r1 = loadContent(fileURLToPath(new URL('../content/pilot3sl/archive/sl-pilot3-2026-11-15-r1.json', import.meta.url)));
+  // 被试可见文字里不再出现「通知」（source 是给研究人员看的来源说明，不算）。
+  assert.doesNotMatch(raw.replace(/"source": "[^"]*"/, ''), /通知/);
+  assert.doesNotMatch(raw, /信息信息/);
+  assert.deepEqual(content.labels, { item: '信息', list_title: '信息一览', list_hint: '可查看全部 {n} 条信息内容', select_placeholder: '选择信息', origin_prefix: '信息' });
+  assert.equal(sl01.stage1.select_label, '选择会议与培训信息'); assert.equal(practice.stage1.select_label, '选择会议信息');
+  assert.deepEqual(sl01.stage1.instruction, ['请查看并阅读左侧6条工作信息，按照各项工作的事项时间，从早到晚在右侧排列信息编号。', '完成排序后，选出其中的会议和培训信息。', '点击“确认完成”，进入下一阶段。']);
+  assert.equal(content.record_fields[3].placeholder, '填写信息中的地点');
+  // 只改称呼：通知标题、正文、答案与 r1 完全相同。
+  for (const [a, b] of [[content.practice, r1.practice], [content.tasks[0], r1.tasks[0]]]) { assert.deepEqual(a.notices, b.notices); assert.deepEqual(a.answers, b.answers); }
+  assert.match(r1raw, /选择会议与培训通知/); assert.equal(r1.material_version, 'sl-pilot3-2026-11-15-r1');
+  assert.deepEqual(r1.labels, R1_LABELS, 'r1 存档读入时补回 r1 措辞');
+  const v = view(initial('x', 'P01', content, 'now'), content);
+  assert.equal(v.labels.item, '信息'); assert.equal(v.labels.origin_prefix, '信息');
+  // r1 建的会话在 r2 服务下继续用 r1 措辞（快照）。
+  const f = await fixture();
+  try {
+    await f.store.close(); f.store = new Pilot3SlStore(f.path, r1, f.clock);
+    const { id } = f.store.create('P09'); await f.store.close();
+    f.store = new Pilot3SlStore(f.path, content, f.clock);
+    act(f, id, { type: 'start' });
+    assert.equal(f.store.view(id).labels.item, '通知'); assert.equal(f.store.view(id).task.stage1.select_label, '选择会议通知');
+    assert.match(act(f, id, { type: 'confirm_stage1' }).rejected, /3 条通知都排进右侧/);
+    assert.equal(f.store.export(id).material_version, 'sl-pilot3-2026-11-15-r1');
+    const { id: fresh } = f.store.create('P10'); act(f, fresh, { type: 'start' });
+    assert.match(act(f, fresh, { type: 'confirm_stage1' }).rejected, /3 条信息都排进右侧/);
+  } finally { await f.store.close().catch(() => {}); await f.cleanup(); }
+  const broken = structuredClone(content); broken.labels.list_hint = '可查看全部信息';
+  assert.throws(() => validateContent(broken), /labels 不完整/);
 });
 
 test('pilot3 SL 评分：格式宽松（空格、全角、横线、冒号、补零、日期写法）、内容严格；逐位排序、选择、逐格登记', () => {
@@ -109,15 +143,15 @@ test('pilot3 SL 门槛：排满不重复且选够才可确认；确认后不能�
     act(f, id, { type: 'start' });
     act(f, id, { type: 'sort', slot: 0, notice: 3 }); act(f, id, { type: 'sort', slot: 1, notice: 3 });
     let v = act(f, id, { type: 'confirm_stage1' });
-    assert.match(v.rejected, /3 条通知都排进右侧（已排 2 条）/); assert.equal(v.stage, 'stage1');
+    assert.match(v.rejected, /3 条信息都排进右侧（已排 2 条）/); assert.equal(v.stage, 'stage1');
     act(f, id, { type: 'sort', slot: 2, notice: 2 });
     assert.match(act(f, id, { type: 'confirm_stage1' }).rejected, /只能排一次/);
     act(f, id, { type: 'sort', slot: 1, notice: 1 });
-    assert.match(act(f, id, { type: 'confirm_stage1' }).rejected, /选出 1 条通知（已选 0 条）/);
+    assert.match(act(f, id, { type: 'confirm_stage1' }).rejected, /选出 1 条信息（已选 0 条）/);
     act(f, id, { type: 'select', notice: 2, checked: true }); act(f, id, { type: 'select', notice: 1, checked: true });
     assert.deepEqual(f.store.get(id).trials[0].selected, [1], '只选 1 条时为单选，选新的替换旧的');
     assert.throws(() => act(f, id, { type: 'sort', slot: 9, notice: 1 }), /排序位置无效/);
-    assert.throws(() => act(f, id, { type: 'sort', slot: 0, notice: 7 }), /通知编号无效/);
+    assert.throws(() => act(f, id, { type: 'sort', slot: 0, notice: 7 }), /信息编号无效/);
     v = act(f, id, { type: 'confirm_stage1' });
     assert.equal(v.rejected, null); assert.equal(v.stage, 'stage2'); assert.deepEqual(v.records!.map((r: { notice: number }) => r.notice), [1]);
     assert.equal(events(f, id, 'stage1_confirm_rejected').length, 3);
@@ -192,7 +226,7 @@ test('pilot3 SL 导出：两阶段用时与总用时、候选时刻、正确率�
     assert.doesNotMatch(JSON.stringify(v0), /sort_value|"answers"|11-20 09:30/);
     runAll(f, id);
     const e = f.store.export(id);
-    assert.equal(e.experiment, 'A5-SL-pilot3'); assert.equal(e.material_version, 'sl-pilot3-2026-11-15-r1'); assert.equal(e.participant, 'P03');
+    assert.equal(e.experiment, 'A5-SL-pilot3'); assert.equal(e.material_version, 'sl-pilot3-2026-11-15-r2'); assert.equal(e.participant, 'P03');
     const [p, t] = e.trials;
     assert.equal(p.practice, true); assert.equal(p.questionnaire, null);
     assert.equal(t.task_id, 'SL01'); assert.equal(t.score.all_correct, true); assert.equal(t.score.records.accuracy, 1);
@@ -285,7 +319,7 @@ test('pilot3 SL HTTP：令牌、建会话、命令、导出、静态文件；实
     const next = await json(fetch(`${base}/api/sessions/${created.id}/command`, { method: 'POST', headers: h, body: JSON.stringify({ command_id: 'a1', revision: created.revision, action: { type: 'start' } }) }));
     assert.equal(next.stage, 'stage1');
     const list = await json(fetch(`${base}/api/sessions`, { headers: h }));
-    assert.equal(list.sessions[0].participant, 'P05'); assert.equal(list.material_version, 'sl-pilot3-2026-11-15-r1');
+    assert.equal(list.sessions[0].participant, 'P05'); assert.equal(list.material_version, 'sl-pilot3-2026-11-15-r2');
     const exp = await json(fetch(`${base}/api/sessions/${created.id}/export`, { headers: h }));
     assert.equal(exp.experiment, 'A5-SL-pilot3');
     for (const file of ['pilot3sl.js', 'progress.js', 'pilot3sl.css']) assert.equal((await fetch(`${base}/${file}`)).status, 200, file);
