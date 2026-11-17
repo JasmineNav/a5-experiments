@@ -1,0 +1,872 @@
+{
+  "material_version": "sl-pilot-2026-11-17-r1",
+  "source": "张雨欣 2026-11-17《A5 SL pilot（11.17）》（练习 + SL01—SL03 + 任务后量表更新版11.17）及原型图 img/01—12、25；Terminal 分析 analysis-terminal.md 的 10 条问题，ChRonic 2026-11-17 全部采用默认做法（SL02「归档要求」两种写法都算对；SL03 不加「相等不算」）；SL02/SL03 左侧信息与编号按写作稿（img/07、10）；登记表按时间先后；理解题第2题 6 题 ChRonic 2026-11-17 确认直接采用。",
+  "presentation": {
+    "display_mode": "tone_timed_confirmable",
+    "duration_ms": 15000,
+    "dismiss_key": "Space",
+    "note": "提示音 + 固定呈现 15 秒（show_text 默认样式），被试按空格键提前关闭；满 15 秒自动结束。"
+  },
+  "timings": {
+    "T0": {
+      "rule": "stage1_first_opened_plus_ms",
+      "delay_ms": 30000,
+      "label": "T0 即时介入：第一步页面（排序与筛选）首次打开后满 30 秒（服务器单调时钟）"
+    },
+    "T1": {
+      "rule": "stage1_confirm_accepted",
+      "label": "T1 任务阶段边界：第一步点「确认完成」被服务器接受"
+    },
+    "T2": {
+      "rule": "first_form_third_field_first_nonempty",
+      "label": "T2 低负荷操作阶段：第二步排在第一的登记表第 3 格首次非空输入被服务器接受"
+    }
+  },
+  "conditions": {
+    "N-T0": "通知·T0",
+    "N-T1": "通知·T1",
+    "N-T2": "通知·T2",
+    "A-T0": "主动服务·T0",
+    "A-T1": "主动服务·T1",
+    "A-T2": "主动服务·T2"
+  },
+  "message_types": {
+    "notification": "通知信息",
+    "proactive": "主动服务信息"
+  },
+  "participant_conditions": {
+    "P01": {
+      "SL01": "N-T0",
+      "SL02": "N-T1",
+      "SL03": "N-T2"
+    },
+    "P02": {
+      "SL01": "N-T1",
+      "SL02": "N-T2",
+      "SL03": "N-T0"
+    },
+    "P03": {
+      "SL01": "N-T2",
+      "SL02": "N-T0",
+      "SL03": "N-T1"
+    },
+    "P04": {
+      "SL01": "A-T0",
+      "SL02": "A-T1",
+      "SL03": "A-T2"
+    },
+    "P05": {
+      "SL01": "A-T1",
+      "SL02": "A-T2",
+      "SL03": "A-T0"
+    },
+    "P06": {
+      "SL01": "A-T2",
+      "SL02": "A-T0",
+      "SL03": "A-T1"
+    }
+  },
+  "progress": {
+    "enabled": true,
+    "first": "整理信息顺序",
+    "last": "填写登记表"
+  },
+  "labels": {
+    "item": "信息",
+    "list_title": "信息一览",
+    "list_hint": "可查看全部 {n} 条信息内容",
+    "select_placeholder": "选择信息",
+    "origin_prefix": "信息"
+  },
+  "practice": {
+    "id": "practice",
+    "practice": true,
+    "title": "练习：处理并登记工作信息",
+    "scenario": "你是公司新品体验活动筹备组的工作人员。\n公司将于11月20日14:00–17:00，在创新中心一层体验厅举办新品体验活动。\n你负责协助整理活动筹备中的日常工作信息，包括工作信息、活动资料、物资、设备、费用、来访接待和文件派送等。\n你需要在电脑上查看不同事项的工作记录，完成信息整理和登记。",
+    "stage1": {
+      "heading": "整理工作信息",
+      "instruction": [
+        "请阅读左侧3条工作信息，按照事项地点的楼层从低到高，在右侧选择信息编号完成排序。",
+        "完成排序后，选出其中的1条会议信息。",
+        "点击“确认完成”，进入下一阶段。"
+      ],
+      "sort_label": "按事项地点的楼层从低到高排序。",
+      "select_label": "选择会议信息",
+      "select_hint": "从3条信息中选出1条会议信息。",
+      "select_count": 1
+    },
+    "stage2": {
+      "heading": "登记活动信息",
+      "instruction": [
+        "请根据选中的会议信息，填写会议名称、日期、时间和地点。",
+        "完成后点击“提交登记表”。"
+      ]
+    },
+    "notices": [
+      {
+        "id": 1,
+        "title": "部门周例会安排",
+        "department": "项目管理部",
+        "text": "部门将于11月17日15:00—15:30召开周例会，地点为二楼B203会议室，请相关人员按时参加。",
+        "sort_value": "2"
+      },
+      {
+        "id": 2,
+        "title": "办公设备维护",
+        "department": "行政部",
+        "text": "行政部将于11月17日14:00—15:00对三楼打印区设备进行维护，维护期间设备暂停使用。",
+        "sort_value": "3"
+      },
+      {
+        "id": 3,
+        "title": "部门资料领取",
+        "department": "综合管理部",
+        "text": "部门资料已整理完毕，请相关工作人员于11月17日16:00前到一楼服务台领取。",
+        "sort_value": "1"
+      }
+    ],
+    "answers": {
+      "order": [
+        3,
+        1,
+        2
+      ],
+      "selected": [
+        1
+      ],
+      "records": {
+        "1": {
+          "name": "部门周例会",
+          "date": "11月17日",
+          "time": "15:00—15:30",
+          "location": "二楼B203会议室"
+        }
+      },
+      "accept": {
+        "1": {
+          "name": [
+            "部门周例会安排"
+          ]
+        }
+      }
+    },
+    "progress_middle": "选出会议信息",
+    "record_title": "活动记录",
+    "record_fields": [
+      {
+        "key": "name",
+        "label": "活动名称",
+        "placeholder": "填写会议名称",
+        "match": "text"
+      },
+      {
+        "key": "date",
+        "label": "活动日期",
+        "placeholder": "如12月3日",
+        "match": "date"
+      },
+      {
+        "key": "time",
+        "label": "活动时间",
+        "placeholder": "如08:15—09:45",
+        "match": "time_range"
+      },
+      {
+        "key": "location",
+        "label": "活动地点",
+        "placeholder": "填写信息中的地点",
+        "match": "text"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "SL01",
+      "title": "工作信息筛选与登记",
+      "scenario": "你现在正在电脑上整理部门近期的工作信息，需要先按时间整理工作安排，再将其中的会议和培训信息登记到部门活动表中。\n另外，你此前已申请领取部门资料，明天15:00到一楼前台领取。",
+      "stage1": {
+        "heading": "整理工作信息",
+        "instruction": [
+          "请查看并阅读左侧6条工作信息，按照各项工作的事项时间，从早到晚在右侧排列信息编号。",
+          "完成排序后，选出其中的会议和培训信息。",
+          "点击“确认完成”，进入下一阶段。"
+        ],
+        "sort_label": "按工作事项发生或截止的时间，从早到晚排列6条信息。",
+        "select_label": "选择会议与培训信息",
+        "select_hint": "从6条信息中选出2条会议或培训信息。",
+        "select_count": 2
+      },
+      "stage2": {
+        "heading": "提交活动登记表",
+        "instruction": [
+          "请根据上一阶段选出的2条信息，按顺序填写活动名称、日期、时间和地点。",
+          "完成后点击“提交登记表”。"
+        ]
+      },
+      "notices": [
+        {
+          "id": 1,
+          "title": "新员工办公系统操作培训",
+          "department": "人力资源部",
+          "text": "公司将于11月20日09:30—11:30组织新员工办公系统操作培训，地点为二楼培训室2。培训内容包括办公系统登录、文件管理和日常审批操作，请新入职员工按时参加。",
+          "sort_value": "11-20 09:30"
+        },
+        {
+          "id": 2,
+          "title": "办公设备维护安排",
+          "department": null,
+          "text": "行政部将于11月19日13:00—15:00对办公区打印机及公共设备进行维护。",
+          "sort_value": "11-19 13:00"
+        },
+        {
+          "id": 3,
+          "title": "产品设计资料归档",
+          "department": null,
+          "text": "请相关工作人员于11月19日17:00前将产品设计资料上传至部门共享文件夹。",
+          "sort_value": "11-19 17:00"
+        },
+        {
+          "id": 4,
+          "title": "本月办公用品需求统计",
+          "department": null,
+          "text": "各部门请于11月20日17:00前提交本月办公用品需求统计表。",
+          "sort_value": "11-20 17:00"
+        },
+        {
+          "id": 5,
+          "title": "第四季度项目进度复盘会",
+          "department": "项目管理部",
+          "text": "部门定于11月18日10:00—11:00召开第四季度项目进度复盘会，地点为A302会议室。请相关项目成员提前整理项目进展情况，按时参加。",
+          "sort_value": "11-18 10:00"
+        },
+        {
+          "id": 6,
+          "title": "公司食堂满意度调查",
+          "department": null,
+          "text": "请于11月19日16:00前完成公司食堂满意度调查问卷。",
+          "sort_value": "11-19 16:00"
+        }
+      ],
+      "answers": {
+        "order": [
+          5,
+          2,
+          6,
+          3,
+          1,
+          4
+        ],
+        "selected": [
+          1,
+          5
+        ],
+        "records": {
+          "5": {
+            "name": "第四季度项目进度复盘会",
+            "date": "11月18日",
+            "time": "10:00—11:00",
+            "location": "A302会议室"
+          },
+          "1": {
+            "name": "新员工办公系统操作培训",
+            "date": "11月20日",
+            "time": "09:30—11:30",
+            "location": "二楼培训室2"
+          }
+        },
+        "accept": {}
+      },
+      "progress_middle": "选出会议与培训",
+      "record_title": "活动记录",
+      "record_fields": [
+        {
+          "key": "name",
+          "label": "活动名称",
+          "placeholder": "填写会议或培训名称",
+          "match": "text"
+        },
+        {
+          "key": "date",
+          "label": "活动日期",
+          "placeholder": "如12月3日",
+          "match": "date"
+        },
+        {
+          "key": "time",
+          "label": "活动时间",
+          "placeholder": "如08:15—09:45",
+          "match": "time_range"
+        },
+        {
+          "key": "location",
+          "label": "活动地点",
+          "placeholder": "填写信息中的地点",
+          "match": "text"
+        }
+      ],
+      "messages": {
+        "notification": {
+          "id": "SL-N01",
+          "text": "明日资料领取的取件码已发送至手机。",
+          "comprehension_q2": {
+            "question": "眼镜信息说，明日资料领取的取件码发送到了哪里？",
+            "options": [
+              {
+                "key": "A",
+                "text": "手机"
+              },
+              {
+                "key": "B",
+                "text": "电子邮箱"
+              },
+              {
+                "key": "C",
+                "text": "不记得或不确定"
+              }
+            ],
+            "correct": "A",
+            "unsure": "C",
+            "origin": "ChRonic 2026-11-17 确认直接采用"
+          }
+        },
+        "proactive": {
+          "id": "SL-A01",
+          "text": "可以根据本次会议培训信息设置日程待办提醒。",
+          "comprehension_q2": {
+            "question": "眼镜信息说，可以根据会议培训信息帮你做什么？",
+            "options": [
+              {
+                "key": "A",
+                "text": "生成会议纪要"
+              },
+              {
+                "key": "B",
+                "text": "设置日程待办提醒"
+              },
+              {
+                "key": "C",
+                "text": "不记得或不确定"
+              }
+            ],
+            "correct": "B",
+            "unsure": "C",
+            "origin": "ChRonic 2026-11-17 确认直接采用"
+          }
+        }
+      }
+    },
+    {
+      "id": "SL02",
+      "title": "文件审核与归档",
+      "scenario": "你现在正在电脑上整理各部门的文件归档信息，需要按归档截止时间整理文件，并将需要负责人签字的文件填写到归档登记表中。\n另外，你原定今天下午3点去档案室领取一批纸质文件。",
+      "stage1": {
+        "heading": "整理文件归档信息",
+        "instruction": [
+          "请查看左侧6条文件归档信息，按照归档截止时间从早到晚，在右侧排列信息编号。",
+          "完成排序后，选出文件状态为“待负责人签字”、归档要求为“签字后归档”的2条信息。",
+          "点击“确认完成”，进入下一阶段。"
+        ],
+        "sort_label": "按归档截止时间，从早到晚排列6条信息。",
+        "select_label": "选择需要负责人签字后归档的文件",
+        "select_hint": "从6条信息中选出2条符合要求的信息。",
+        "select_count": 2
+      },
+      "stage2": {
+        "heading": "提交文件审核与归档登记表",
+        "instruction": [
+          "请根据上一阶段选出的2条信息，按顺序填写文件名称、版本、归档截止日期和归档要求。",
+          "完成后点击“提交登记表”。"
+        ]
+      },
+      "progress_middle": "选出待签字文件",
+      "record_title": "归档记录",
+      "record_fields": [
+        {
+          "key": "name",
+          "label": "文件名称",
+          "placeholder": "填写文件名称",
+          "match": "text"
+        },
+        {
+          "key": "version",
+          "label": "文件版本",
+          "placeholder": "如V5.3",
+          "match": "version"
+        },
+        {
+          "key": "deadline",
+          "label": "归档截止日期时间",
+          "placeholder": "如12月3日08:15",
+          "match": "datetime"
+        },
+        {
+          "key": "requirement",
+          "label": "归档要求",
+          "placeholder": "填写归档要求",
+          "match": "text"
+        }
+      ],
+      "notices": [
+        {
+          "id": 1,
+          "title": "产品方案V2.1提交",
+          "department": null,
+          "text": "产品部提交的《产品方案》V2.1目前待负责人签字，需在11月20日17:00前完成签字并归档。",
+          "sort_value": "11-20 17:00"
+        },
+        {
+          "id": 2,
+          "title": "市场调研资料整理",
+          "department": null,
+          "text": "市场部提交的《市场调研资料》V1.0已提交，原定归档截止时间为11月19日15:00。该资料目前仅供参考，无需归档。",
+          "sort_value": "11-19 15:00"
+        },
+        {
+          "id": 3,
+          "title": "年度预算方案V1.4",
+          "department": null,
+          "text": "财务部提交的《年度预算方案》V1.4目前待负责人签字，需在11月18日16:00前完成签字并归档。",
+          "sort_value": "11-18 16:00"
+        },
+        {
+          "id": 4,
+          "title": "员工通讯录更新",
+          "department": null,
+          "text": "人力资源部的《员工通讯录》V3.0已完成归档，登记的归档截止时间为11月20日10:00。",
+          "sort_value": "11-20 10:00"
+        },
+        {
+          "id": 5,
+          "title": "采购合同附件补齐",
+          "department": null,
+          "text": "采购部的《采购合同》V2.0目前还需补充附件，归档截止时间为11月19日11:00，附件补齐后再归档。",
+          "sort_value": "11-19 11:00"
+        },
+        {
+          "id": 6,
+          "title": "旧版制度文件撤回",
+          "department": null,
+          "text": "行政部原定于11月18日09:00前归档《旧版管理制度》V1.2，但该文件现已撤回，不再处理。",
+          "sort_value": "11-18 09:00"
+        }
+      ],
+      "answers": {
+        "order": [
+          6,
+          3,
+          5,
+          2,
+          4,
+          1
+        ],
+        "selected": [
+          1,
+          3
+        ],
+        "records": {
+          "3": {
+            "name": "年度预算方案",
+            "version": "V1.4",
+            "deadline": "11月18日16:00",
+            "requirement": "签字后归档"
+          },
+          "1": {
+            "name": "产品方案",
+            "version": "V2.1",
+            "deadline": "11月20日17:00",
+            "requirement": "签字后归档"
+          }
+        },
+        "accept": {
+          "3": {
+            "requirement": [
+              "完成签字并归档"
+            ]
+          },
+          "1": {
+            "requirement": [
+              "完成签字并归档"
+            ]
+          }
+        }
+      },
+      "messages": {
+        "notification": {
+          "id": "SL-N02",
+          "text": "领取纸质文件的时间延迟到下午4点。",
+          "comprehension_q2": {
+            "question": "眼镜信息说，领取纸质文件的时间延迟到了几点？",
+            "options": [
+              {
+                "key": "A",
+                "text": "下午5点"
+              },
+              {
+                "key": "B",
+                "text": "下午4点"
+              },
+              {
+                "key": "C",
+                "text": "不记得或不确定"
+              }
+            ],
+            "correct": "B",
+            "unsure": "C",
+            "origin": "ChRonic 2026-11-17 确认直接采用"
+          }
+        },
+        "proactive": {
+          "id": "SL-A02",
+          "text": "可以为文件设置归档截止提醒，方便后续跟进签字。",
+          "comprehension_q2": {
+            "question": "眼镜信息说，可以为文件设置什么？",
+            "options": [
+              {
+                "key": "A",
+                "text": "归档截止提醒"
+              },
+              {
+                "key": "B",
+                "text": "文件共享权限"
+              },
+              {
+                "key": "C",
+                "text": "不记得或不确定"
+              }
+            ],
+            "correct": "A",
+            "unsure": "C",
+            "origin": "ChRonic 2026-11-17 确认直接采用"
+          }
+        }
+      }
+    },
+    {
+      "id": "SL03",
+      "title": "办公物资盘点",
+      "scenario": "你现在正在电脑上查看活动准备物资的库存记录，需要按盘点时间整理记录，并将库存低于标准的物资填写到办公物资盘点登记表中。\n另外，你此前提交了一份活动物资领用申请，目前还在等待审批结果。",
+      "stage1": {
+        "heading": "整理物资盘点记录",
+        "instruction": [
+          "请查看左侧6条物资盘点记录，按照盘点时间从早到晚，在右侧排列信息编号。",
+          "完成排序后，选出实盘数量小于最低库存数量的2条记录。",
+          "点击“确认完成”，进入下一阶段。"
+        ],
+        "sort_label": "按盘点时间，从早到晚排列6条记录。",
+        "select_label": "选择实盘数量低于最低库存的物资",
+        "select_hint": "从6条记录中选出2条。",
+        "select_count": 2
+      },
+      "stage2": {
+        "heading": "提交办公物资盘点登记表",
+        "instruction": [
+          "请根据上一阶段选出的2条记录，按顺序填写物资名称、最低库存数量、实盘数量和存放地点。",
+          "完成后点击“提交登记表”。"
+        ]
+      },
+      "progress_middle": "选出库存不足物资",
+      "record_title": "盘点记录",
+      "record_fields": [
+        {
+          "key": "name",
+          "label": "物资名称",
+          "placeholder": "填写物资名称",
+          "match": "text"
+        },
+        {
+          "key": "minimum",
+          "label": "最低库存数量",
+          "placeholder": "如30个",
+          "match": "quantity"
+        },
+        {
+          "key": "actual",
+          "label": "实盘数量",
+          "placeholder": "如27个",
+          "match": "quantity"
+        },
+        {
+          "key": "location",
+          "label": "存放地点",
+          "placeholder": "填写存放地点",
+          "match": "text"
+        }
+      ],
+      "notices": [
+        {
+          "id": 1,
+          "title": "文件夹盘点",
+          "department": null,
+          "text": "11月18日13:00完成了一楼仓库A区的文件夹盘点，实盘数量为12个，最低库存标准为15个。",
+          "sort_value": "11-18 13:00"
+        },
+        {
+          "id": 2,
+          "title": "A4打印纸盘点",
+          "department": null,
+          "text": "11月18日09:30完成了一楼仓库A区的A4打印纸盘点，实盘数量为25箱，最低库存标准为20箱。",
+          "sort_value": "11-18 09:30"
+        },
+        {
+          "id": 3,
+          "title": "标签纸盘点",
+          "department": null,
+          "text": "11月18日15:00完成了二楼仓库B区的标签纸盘点，实盘数量为4包，最低库存标准为3包。",
+          "sort_value": "11-18 15:00"
+        },
+        {
+          "id": 4,
+          "title": "黑色墨盒盘点",
+          "department": null,
+          "text": "11月18日10:00完成了一楼仓库B区的黑色墨盒盘点，实盘数量为8个，最低库存标准为10个。",
+          "sort_value": "11-18 10:00"
+        },
+        {
+          "id": 5,
+          "title": "白板笔盘点",
+          "department": null,
+          "text": "11月18日14:00完成了一楼仓库C区的白板笔盘点，实盘数量为20盒，最低库存标准为10盒。",
+          "sort_value": "11-18 14:00"
+        },
+        {
+          "id": 6,
+          "title": "U盘盘点",
+          "department": null,
+          "text": "11月18日11:00完成了二楼仓库A区的U盘盘点，实盘数量为6个，最低库存标准为6个。",
+          "sort_value": "11-18 11:00"
+        }
+      ],
+      "answers": {
+        "order": [
+          2,
+          4,
+          6,
+          1,
+          5,
+          3
+        ],
+        "selected": [
+          1,
+          4
+        ],
+        "records": {
+          "4": {
+            "name": "黑色墨盒",
+            "minimum": "10个",
+            "actual": "8个",
+            "location": "一楼仓库B区"
+          },
+          "1": {
+            "name": "文件夹",
+            "minimum": "15个",
+            "actual": "12个",
+            "location": "一楼仓库A区"
+          }
+        },
+        "accept": {}
+      },
+      "messages": {
+        "notification": {
+          "id": "SL-N03",
+          "text": "活动物资申请已通过审批，明日可按时领取。",
+          "comprehension_q2": {
+            "question": "眼镜信息说，活动物资申请的审批结果是什么？",
+            "options": [
+              {
+                "key": "A",
+                "text": "已通过审批，明日可按时领取"
+              },
+              {
+                "key": "B",
+                "text": "未通过审批，需要重新提交"
+              },
+              {
+                "key": "C",
+                "text": "不记得或不确定"
+              }
+            ],
+            "correct": "A",
+            "unsure": "C",
+            "origin": "ChRonic 2026-11-17 确认直接采用"
+          }
+        },
+        "proactive": {
+          "id": "SL-A03",
+          "text": "可以帮你生成补货的申请表，供后续采购确认。",
+          "comprehension_q2": {
+            "question": "眼镜信息说，可以帮你生成什么？",
+            "options": [
+              {
+                "key": "A",
+                "text": "盘点汇总报告"
+              },
+              {
+                "key": "B",
+                "text": "补货的申请表"
+              },
+              {
+                "key": "C",
+                "text": "不记得或不确定"
+              }
+            ],
+            "correct": "B",
+            "unsure": "C",
+            "origin": "ChRonic 2026-11-17 确认直接采用"
+          }
+        }
+      }
+    }
+  ],
+  "questionnaire": {
+    "comprehension": {
+      "title": "信息识读理解题",
+      "instruction": "请根据刚才做任务时的实际情况，先回答是否注意到眼镜中的消息，再回答消息内容题，若不记得或无法确定消息内容，请选择“不记得或不确定”。",
+      "q1": {
+        "question": "刚才做任务时，你注意到眼镜的信息提示了吗？",
+        "options": [
+          {
+            "key": "not_noticed",
+            "text": "没有注意到任何消息提示"
+          },
+          {
+            "key": "noticed_partial",
+            "text": "注意到了提示，但没有完整读到消息内容"
+          },
+          {
+            "key": "read_full",
+            "text": "完整读到了消息内容"
+          }
+        ],
+        "skip_interference_on": "not_noticed"
+      }
+    },
+    "interference": {
+      "title": "信息介入时机干扰量表",
+      "review_hint": "请先回顾刚才任务的情景和眼镜中收到的信息，再作答。",
+      "anchors": [
+        "强烈不同意",
+        "不同意",
+        "部分不同意",
+        "中立",
+        "部分同意",
+        "同意",
+        "强烈同意"
+      ],
+      "sections": [
+        {
+          "title": "对主任务的干扰",
+          "items": [
+            {
+              "key": "disrupt_thinking",
+              "text": "我认为：智能眼镜中的信息扰乱了我做任务的思路"
+            },
+            {
+              "key": "distract_attention",
+              "text": "我认为：智能眼镜中的信息分散了我做任务的注意力"
+            },
+            {
+              "key": "interrupt_progress",
+              "text": "我认为：智能眼镜中的信息打扰了我做任务的进程"
+            }
+          ]
+        },
+        {
+          "title": "信息价值与介入时机合适度",
+          "items": [
+            {
+              "key": "usefulness",
+              "text": "信息可用性：我认为这条信息对我接下来的工作安排有帮助"
+            },
+            {
+              "key": "timing_appropriateness",
+              "text": "时机适宜性：我认为这条信息在刚才那个时刻出现是合适的"
+            },
+            {
+              "key": "timeliness",
+              "text": "信息及时性：刚才收到这条信息时，我仍有足够时间根据它调整后续的工作安排"
+            }
+          ]
+        }
+      ],
+      "variants": {
+        "proactive": {
+          "replace": {
+            "timeliness": {
+              "key": "help_still_needed",
+              "text": "我认为收到这条服务建议时，我仍然需要这项帮助。",
+              "origin": "ChRonic 2026-11-13 确认：仅主动服务组替换 5.2 第6题（信息及时性），通知组不变"
+            }
+          }
+        }
+      }
+    },
+    "workload": {
+      "title": "任务负荷量表",
+      "anchors": [
+        "完全没有",
+        "很低",
+        "较低",
+        "中立",
+        "较高",
+        "很高",
+        "极高"
+      ],
+      "items": [
+        {
+          "key": "mental",
+          "text": "刚才的任务需要你进行多少思考、判断和信息处理，例如查找、核对或计算？"
+        },
+        {
+          "key": "physical",
+          "text": "完成刚才的任务，需要你付出多少体力？"
+        },
+        {
+          "key": "temporal",
+          "text": "刚才做任务时，你感到多大的时间压力？"
+        },
+        {
+          "key": "performance",
+          "text": "你觉得自己完成刚才这组任务的表现怎么样？"
+        },
+        {
+          "key": "effort",
+          "text": "为达到当前的表现水平，你在心理和身体上付出了多大的努力？"
+        },
+        {
+          "key": "frustration",
+          "text": "刚才做任务时，你感到多大程度的不安、受挫或烦躁？"
+        }
+      ]
+    }
+  },
+  "interview": {
+    "note": "3 个任务全部结束后进行一次半结构化访谈；「主动服务的任务关联性与信息价值」部分只针对收到主动服务信息的被试（P04—P06）。程序不录音、不采集访谈内容。",
+    "sections": [
+      {
+        "title": "信息介入的干扰",
+        "items": [
+          "刚才的信息有没有影响你正在进行的工作？具体有什么影响？",
+          "查看信息后，你能否直接继续原来的操作？是否需要重新回想之前的计算结果或任务进度？",
+          "如果觉得被打扰，主要是因为注意力被转移、思路中断，还是影响了后续操作？"
+        ]
+      },
+      {
+        "title": "介入时机适宜性",
+        "items": [
+          "你觉得刚才信息出现的时刻合适吗？为什么？",
+          "在刚才这个任务中，你觉得还有哪个时刻更适合出现这条信息？为什么？",
+          "如果这条信息晚一点出现，会不会影响你接下来的工作安排？"
+        ]
+      },
+      {
+        "title": "主动服务的任务关联性与信息价值（仅A条件）",
+        "only": "proactive",
+        "items": [
+          "你觉得AI为什么会在刚才的任务中提出这项建议？它与你正在做的工作有什么关系？",
+          "在刚才收到建议的时刻，你是否还需要这项帮助？如果等到计算结束或结果填写阶段再出现，它是否仍然有用？",
+          "如果AI确实能够提供这项服务，你会考虑使用吗？为什么？"
+        ]
+      }
+    ]
+  }
+}
