@@ -1,0 +1,19 @@
+{
+  "site_version": "unmeasured-2026-11-18",
+  "measured": false,
+  "note": "现场标定后填写各任务的两处位置描述，并把 measured 改为 true、site_version 改为标定日期；已开始的会话保留各自的位置快照。",
+  "tasks": {
+    "MH01": {
+      "flat_entry": { "label": "平直路段入口", "description": "待现场测量后填写（去 A412 途中、已确定方向后的平层直走路段起点）" },
+      "t2_point": { "label": "距目标5米", "description": "待现场测量后填写（A412 门前 5 米处）", "distance_before_target_m": 5 }
+    },
+    "MH02": {
+      "flat_entry": { "label": "平直路段入口", "description": "待现场测量后填写（去 B204 途中、已确定方向后的平层直走路段起点）" },
+      "t2_point": { "label": "距目标5米", "description": "待现场测量后填写（B204 门前 5 米处）", "distance_before_target_m": 5 }
+    },
+    "MH03": {
+      "flat_entry": { "label": "平直路段入口", "description": "待现场测量后填写（去 A302 途中、已确定方向后的平层直走路段起点）" },
+      "t2_point": { "label": "距目标5米", "description": "待现场测量后填写（A302 门前 5 米处）", "distance_before_target_m": 5 }
+    }
+  }
+}
