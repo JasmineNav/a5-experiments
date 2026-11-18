@@ -2,6 +2,8 @@
 
 寻路 + 语音计算的双任务 pilot。只导入一条路线（R1 = MH01：B栋天台 → A314 → A412）和 15 道计算题，**不连接眼镜、不呈现信息**，只记录 T0/T1/T2 候选时刻。
 
+> **MH pilot（11.18）是另一个独立入口**（端口 5181、独立数据库、MH01—MH03 + 眼镜信息），见下文「MH pilot（11.18）」和 `MH-PILOT-2026-11-18-完成情况.md`。下面先说明原有的 MH01 pilot（端口 5178），它保持不变。
+
 实验员拿平板（或手机、笔记本）跟在被试身边，用浏览器里的「实验员操作台」完成以下操作：
 
 - 播题：使用平板自带的语音合成，从平板外放。
@@ -53,3 +55,20 @@ PORT=5190 npm run start --workspace=f5-mh-pilot       # 换端口
 - 平板端可以随时「下载本机备份」。
 
 更多说明（平板怎么打开、断网限制、默认规则、待确认事项）见 `PILOT4-MH-2026-11-15-完成情况.md`。
+
+## MH pilot（11.18）
+
+一次会话 = 一名被试：介绍 → 练习 3 题 → MH01 → MH02 → MH03（顺序固定）→ 统一访谈。每个任务按拉丁方在 T0 / T1 / T2 之一给眼镜发一条信息（P01—P03 通知信息 N，P04—P06 主动服务信息 A），文字 + 提示音，15 秒后自动消失，被试不需要操作。
+
+```sh
+npm run start:mh1118 --workspace=f5-mh-pilot                                   # 端口 5181，眼镜 Mock
+HOST=127.0.0.1 npm run start:mh1118 --workspace=f5-mh-pilot                    # 只在本机
+A5_GLASSES_MODE=device A5_GLASSES_SERIAL=<序列号> npm run start:mh1118 --workspace=f5-mh-pilot   # 眼镜真机（共享显示端 v2.4.1）
+```
+
+- 后台：`http://127.0.0.1:5181/admin`（含拉丁方、会话、眼镜与音频状态、导出）；平板地址启动时打印。
+- 数据库：`runtime/mh-pilot-1118/mh-pilot-1118.sqlite`（`A5_MH1118_RUNTIME_DIR` 可改；测试请指向临时目录）。
+- 材料：`content/mh1118/mh-pilot-1118.json`（材料版本 `mh-pilot-2026-11-18-r1`）；位置：`config/site-1118.json`（未现场测量）。`A5_MH1118_CONTENT` / `A5_MH1118_SITE` / `A5_MH1118_AUDIO_ROOT` 可换文件。
+- 预生成音频：放进 `audio/<材料版本>/`，见 `audio/README.md`；缺的题目用平板语音合成兜底。
+- 启动器（`npm run launcher`）仍只启动原 MH01 pilot（5178），11.18 入口请用上面的命令。
+- 代码：`src/mh1118/`、`public/mh1118/`、`tests/mh1118.test.ts`；`npm run doctor` 同时自检两个入口。
