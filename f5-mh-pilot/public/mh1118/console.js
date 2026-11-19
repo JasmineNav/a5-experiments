@@ -1,4 +1,4 @@
-// A5 MH pilot（11.18）实验员操作台（平板/手机/笔记本浏览器）。
+// A5 MH pilot（11.18 起，当前材料 11.19）实验员操作台（平板/手机/笔记本浏览器）。
 // 先写本机（localStorage），再按 seq 顺序立即上传实验电脑；眼镜信息由实验电脑在收到触发事件时发送（T0 第05题开始播报、T1 到达目标1、T2 距目标5米）。
 // 播报：优先用预生成音频片段（audio/<材料版本>/，打开页面时预载到内存），缺片段时用平板语音合成兜底；下一题在上一题音频播完满 3 秒且实验员已记录后播放。
 import { reduce, formalNext, practiceNext, scaleStep, span, clipId, nextDelay, conditionsFor, ROUTE_LABELS, RESULT_LABELS, CALC_END_LABELS, PARTICIPANT_PATTERN } from './core.js';
@@ -279,15 +279,17 @@ function elapsedNow(t) {
 }
 const btn = (act, label, { cls = '', disabled = false, arg = '' } = {}) => `<button data-act="${act}" data-arg="${esc(arg)}" class="${cls}"${disabled ? ' disabled' : ''}>${label}</button>`;
 const armedCls = key => (ui.armed?.key === key && ui.armed.until > Date.now() ? 'armed' : '');
-const stageName = (s, k) => ({ intro: '共用情景', practice: '练习', task: k >= 0 ? `任务 ${content.tasks[k]?.id ?? ''}` : '任务', interview: '访谈', done: '已完成' })[s] ?? s;
+const stageName = (s, k) => ({ intro: '共用情景', practice: '练习', task: k >= 0 ? `任务 ${st?.tasks?.[k]?.id ?? (k + 1)}` : '任务', interview: '访谈', done: '已完成' })[s] ?? s;
+/** 首页显示的任务顺序：11.19 材料按组列出，11.18 材料所有人相同。 */
+const orderText = () => content.task_groups ? `任务顺序固定：${Object.entries(content.task_groups).map(([k, g]) => `${g.participants[0]}—${g.participants.at(-1)}（${content.message_type_labels[k]}）${g.tasks.join(' → ')}`).join('；')}` : `任务顺序固定 ${content.tasks.map(t => t.id).join(' → ')}`;
 const condText = c => c ? `${content.message_type_labels[c.type]} · ${c.timing} · ${c.message_id}` : '—';
 
 function viewHome() {
   const list = index().sort((a, b) => b.created_wall_ms - a.created_wall_ms);
   const vs = voices().filter(v => /^(zh|cmn)/i.test(v.lang)); const cur = pickVoice();
   const nClip = Object.keys(audioInfo?.clips ?? {}).length;
-  return `<h1>A5 MH pilot（11.18）· 实验员操作台</h1>
-  <div class="card"><div class="muted">材料 ${esc(content.material_version)} · 现场位置 ${esc(site.site_version)}${site.measured ? '' : '（<span class="warn">尚未现场测量</span>）'} · 任务顺序固定 MH01 → MH02 → MH03</div>
+  return `<h1>A5 MH pilot（11.19）· 实验员操作台</h1>
+  <div class="card"><div class="muted">材料 ${esc(content.material_version)} · 现场位置 ${esc(site.site_version)}${site.measured ? '' : '（<span class="warn">尚未现场测量</span>）'} · ${esc(orderText())}</div>${content.design ? `<div class="small warn">${esc(content.design.note)}</div>` : ''}
   <div class="small">预生成音频：${audioInfo?.manifest_found ? `${clipStatus.done ? `已载入 ${clipStatus.loaded}` : '正在载入'} / ${nClip} 段（应有 ${audioInfo.expected} 段）${clipStatus.failed ? `，<span class="warn">${clipStatus.failed} 段载入失败</span>` : ''}` : '<span class="warn">没有音频清单</span>'}；缺少的题目用平板语音合成播报。</div></div>
   <div class="card"><h2>新建被试</h2>
   <label>被试编号（P01—P06）</label><input data-field="participant" value="${esc(ui.participant)}" placeholder="例如 P01" autocomplete="off">
@@ -342,7 +344,7 @@ function questionPanel(kind, t) {
 function viewPractice() {
   return `${header()}<div class="card"><h2>${esc(content.practice.title)}</h2><div class="muted">${esc(content.practice.instruction)}（第 ${st.practice.attempt} 轮）每记录一题，上一题播完满 ${gapMs() / 1000} 秒后自动播放下一题。</div></div>
   ${questionPanel('practice', null)}
-  <div class="card row">${btn('practice-restart', '重新练习', { cls: 'secondary' })}${btn('open-task', `练习结束，进入 ${esc(content.tasks[0].id)}`, { arg: '0' })}</div>`;
+  <div class="card row">${btn('practice-restart', '重新练习', { cls: 'secondary' })}${btn('open-task', `练习结束，进入 ${esc(st.tasks[0].id)}`, { arg: '0' })}</div>`;
 }
 const stops = t => `<div class="route">${[['起点', t.meta.route.start], ['目标1', t.meta.route.target1], ['目标2（终点）', t.meta.route.target2]].map(([l, v]) => `<div class="stop"><span class="muted">${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
 const siteNote = t => { const p = site.tasks[t.id]; return `<div class="small muted">${esc(p.flat_entry.label)}：${esc(p.flat_entry.description)}<br>${esc(p.t2_point.label)}：${esc(p.t2_point.description)}</div>`; };
@@ -457,10 +459,10 @@ function viewScales(t) {
   return '';
 }
 function viewTaskDone(t) {
-  const last = t.index === content.tasks.length - 1;
+  const last = t.index === st.tasks.length - 1; const nx = last ? null : st.tasks[t.index + 1].meta;
   return `${header()}<div class="card"><h2>${esc(t.id)} 量表已完成，请把平板交回实验员。</h2>
-  <p>${last ? '3 个任务都已完成，接下来进行访谈。' : `下一个任务：${esc(content.tasks[t.index + 1].id)} ${esc(content.tasks[t.index + 1].title)}（起点 ${esc(content.tasks[t.index + 1].route.start)}）。请带被试到起点后打开。`}</p></div>
-  <div class="card row">${last ? btn('stage', '进入访谈', { cls: 'big', arg: 'interview' }) : btn('open-task', `打开 ${esc(content.tasks[t.index + 1].id)}`, { cls: 'big', arg: String(t.index + 1) })}</div>`;
+  <p>${last ? '3 个任务都已完成，接下来进行访谈。' : `下一个任务：${esc(nx.id)} ${esc(nx.title)}（起点 ${esc(nx.route.start)}）。请带被试到起点后打开。`}</p></div>
+  <div class="card row">${last ? btn('stage', '进入访谈', { cls: 'big', arg: 'interview' }) : btn('open-task', `打开 ${esc(nx.id)}`, { cls: 'big', arg: String(t.index + 1) })}</div>`;
 }
 function viewTask() {
   const t = cur();
@@ -479,7 +481,7 @@ function viewInterview() {
   const iv = content.interview; const type = st.message_type;
   const sections = iv.sections.filter(s => !s.only || (s.only === 'proactive' && type === 'A'));
   return `${header()}<div class="card"><h2>访谈（3 个任务全部结束后，一次）</h2><div class="warn small">${esc(iv.note)}</div></div>
-  <div class="card"><h3>按 MH01 → MH03 逐个回顾</h3><table class="cond-table"><thead><tr><th>任务</th><th>条件</th><th>眼镜信息</th><th>发送</th><th>计算</th><th>计算结束</th></tr></thead><tbody>${taskSummaryRows()}</tbody></table></div>
+  <div class="card"><h3>按 ${esc(st.tasks.map(t => t.id).join(' → '))} 逐个回顾</h3><table class="cond-table"><thead><tr><th>任务</th><th>条件</th><th>眼镜信息</th><th>发送</th><th>计算</th><th>计算结束</th></tr></thead><tbody>${taskSummaryRows()}</tbody></table></div>
   ${sections.map((s, si) => `<div class="card"><h2>${esc(s.title)}</h2>${s.items.map((q, qi) => `<label>${esc(q)}</label><textarea data-field="iv.s${si}q${qi}">${esc(ui.iv[`s${si}q${qi}`] ?? '')}</textarea>`).join('')}</div>`).join('')}
   <div class="card"><label>其他记录</label><textarea data-field="iv.notes">${esc(ui.iv.notes ?? '')}</textarea></div>
   <div class="card row">${btn('iv-save', '保存访谈并结束', { cls: 'big' })}</div>`;

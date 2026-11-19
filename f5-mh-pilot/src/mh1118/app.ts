@@ -22,7 +22,7 @@ async function body(req: IncomingMessage, limit = 4 * 1024 * 1024): Promise<any>
 }
 
 /**
- * MH pilot（11.18）操作台与后台。按用户的局域网规则：不加登录、密码或配对；监听地址由 HOST 决定（见 server.ts）。
+ * MH pilot（11.18 起，当前材料 11.19）操作台与后台。按用户的局域网规则：不加登录、密码或配对；监听地址由 HOST 决定（见 server.ts）。
  * 只拒绝明显的跨站请求（与仓库其他入口一致）。
  */
 export function createMh1118App(store: Mh1118Store, content: Content, site: Site, audio: AudioInfo, info: { port: () => number; host: string; mode: string }) {
@@ -62,7 +62,7 @@ export function createMh1118App(store: Mh1118Store, content: Content, site: Site
           let summary: unknown = null;
           try {
             const s = store.state(r.session_id); const msgs = store.messages(r.session_id);
-            summary = { stage: s.stage, aborted: !!s.aborted, conditions: s.conditions?.map((c: any) => c.code) ?? null, tasks: s.tasks.map((t: any) => ({ id: t.id, phase: t.phase, marked: t.formal?.stats.marked ?? null, accuracy: t.formal?.stats.accuracy ?? null,
+            summary = { stage: s.stage, aborted: !!s.aborted, group: s.group ?? null, conditions: s.conditions?.map((c: any) => c.code) ?? null, tasks: s.tasks.map((t: any) => ({ id: t.id, phase: t.phase, marked: t.formal?.stats.marked ?? null, accuracy: t.formal?.stats.accuracy ?? null,
               calc_end_reason: t.formal?.stats.calc_end_reason ?? null, message: msgs.find(m => m.task_index === t.index)?.status ?? null })), last_seq: s.last_seq, warnings: s.warnings.length };
           } catch (e) { summary = { error: (e as Error).message }; }
           return { ...r, summary };

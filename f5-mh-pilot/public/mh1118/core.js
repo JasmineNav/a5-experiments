@@ -1,5 +1,6 @@
-// A5 MH pilot（11.18）：实验员操作台与服务端共用的事件归约（纯函数，无 DOM）。
-// 一个会话 = 一名被试：共用情景 → 练习 → MH01 → MH02 → MH03（顺序固定）→ 访谈。
+// A5 MH pilot（11.18 起）：实验员操作台与服务端共用的事件归约（纯函数，无 DOM）。
+// 一个会话 = 一名被试：共用情景 → 练习 → 本组 3 个任务（顺序固定）→ 访谈。
+// 11.18 材料：所有人都做 MH01 → MH03；11.19 材料（task_groups）：P01—P03 做 MH01 → MH03，P04—P06 做 MH04 → MH06。
 // 事件只追加；更正与撤销是新事件，原记录保留。所有派生结果（计算结束、T0/T1/T2、量表步骤、统计）都从事件重新计算。
 
 export const EVENT_TYPES = ['session_created', 'stage', 'practice_restart', 'task_open', 'phase', 'trial_start', 'q_play', 'audio_start', 'audio_end', 'q_mark', 'correct_mark',
@@ -27,10 +28,23 @@ export function sameClock(a, b) { return !!a && !!b && a.page_id === b.page_id; 
 export function parseCondition(code) {
   const m = /^([NA])-(T[012])$/.exec(code ?? ''); return m ? { type: m[1], timing: m[2] } : null;
 }
+/** 被试所在任务组（11.19 起按 task_groups；11.18 材料没有分组，返回 null）。 */
+export function groupOf(content, participant) {
+  if (!content.task_groups) return null;
+  const hit = Object.entries(content.task_groups).find(([, g]) => g.participants.includes(participant));
+  return hit ? { id: hit[0], ...hit[1] } : null;
+}
+/** 被试要做的 3 个任务（按固定顺序）。11.18 材料：全部任务；11.19 材料：本组任务；表外编号返回 []。 */
+export function tasksFor(content, participant) {
+  if (!content.task_groups) return content.tasks;
+  const g = groupOf(content, participant); if (!g) return [];
+  return g.tasks.map(id => content.tasks.find(t => t.id === id)).filter(Boolean);
+}
 /** 被试在拉丁方中的 3 个任务条件；表外编号返回 null。 */
 export function conditionsFor(content, participant) {
   const row = content.latin_square?.[participant]; if (!row) return null;
-  return content.tasks.map((t, k) => { const c = parseCondition(row[k]); const m = t.messages[c.type]; return { task_id: t.id, code: row[k], type: c.type, timing: c.timing, message_id: m.id, text: m.text }; });
+  const tasks = tasksFor(content, participant); if (tasks.length !== row.length) return null;
+  return tasks.map((t, k) => { const c = parseCondition(row[k]); const m = t.messages[c.type]; return { task_id: t.id, code: row[k], type: c.type, timing: c.timing, message_id: m.id, text: m.text }; });
 }
 
 /** 校验单个事件的外形（服务端入库前、测试中使用）。返回错误文字或 null。 */
@@ -67,7 +81,8 @@ export function reduce(events) {
     material_version: content.material_version, site_version: site.site_version, voice: created.data.voice ?? null, audio: created.data.audio ?? null, created,
     content, site, conditions, message_type: conditions?.[0]?.type ?? null, stage: 'intro', aborted: null, event_count: list.length, last_seq: list.at(-1).seq, pages: [],
     practice: { attempt: 1, history: [], questions: content.practice.questions.map(blankQuestion) },
-    tasks: content.tasks.map((t, k) => ({ index: k, id: t.id, meta: t, condition: conditions?.[k] ?? null, opened: null, phase: null, formal: null, plan: null, comprehension: null, interference: null, workload: null })),
+    group: groupOf(content, created.data.participant)?.id ?? conditions?.[0]?.type ?? null,
+    tasks: tasksFor(content, created.data.participant).map((t, k) => ({ index: k, id: t.id, meta: t, condition: conditions?.[k] ?? null, opened: null, phase: null, formal: null, plan: null, comprehension: null, interference: null, workload: null })),
     current: -1, interview: null, notes: [], warnings: [],
   };
   if (!conditions) s.warnings.push(`被试编号 ${created.data.participant} 不在拉丁方表中`);

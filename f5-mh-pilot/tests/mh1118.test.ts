@@ -8,13 +8,14 @@ import type { AddressInfo } from 'node:net';
 import { MockGlassesAdapter } from '@a5/glasses/adapters/mock-glasses.ts';
 import type { GlassesAdapter, GlassesReceipt } from '@a5/glasses/contracts.ts';
 import { reduce, formalNext, practiceNext, scaleStep, messageTrigger, conditionsFor, nextDelay, clipId, eventProblem, type MhEvent } from '../public/mh1118/core.js';
-import { loadContent, loadSite, loadAudio, validateContent, expectedAnswer, hasCarry, expectedClips, type Content } from '../src/mh1118/content.ts';
+import { loadContent, loadSite, loadAudio, validateContent, expectedAnswer, hasCarry, expectedClips, CONTENT_FILE_1118, SITE_FILE_1118, type Content } from '../src/mh1118/content.ts';
 import { Mh1118Store, type Clock } from '../src/mh1118/store.ts';
 import { createMh1118App } from '../src/mh1118/app.ts';
 import { rows, csv, headers, HEADERS } from '../src/mh1118/export.ts';
 import { loadContent as loadOld } from '../src/content.ts';
 
-const content = loadContent(), site = loadSite(content);
+// 本文件固定检验 11.18 材料（mh-pilot-2026-11-18-r1）；11.19 材料见 tests/mh1119.test.ts。
+const content = loadContent(CONTENT_FILE_1118), site = loadSite(content, SITE_FILE_1118);
 
 /** 模拟操作台：每次 add 推进 dt 毫秒（同一页面，单调时钟）。 */
 function builder(participant = 'P01', page = 'page-aaaa1111') {
@@ -88,13 +89,14 @@ test('6 条眼镜信息与理解题第2题：文档原文；两项 + 「不记�
   const all = content.tasks.flatMap(t => [t.messages.N, t.messages.A]);
   assert.deepEqual(all.map(m => m.id), ['MH-N01', 'MH-A01', 'MH-N02', 'MH-A02', 'MH-N03', 'MH-A03']);
   assert.deepEqual(all.map(m => m.text), ['今天的资料交接时间调整为下午四点半。', '核对完资料可以帮你生成转运交接单，发给对接人员。', '今天下午两点要检查设备的供电情况。', '可以帮你联系相关技术人员检查设备的供电情况。', '明天将由后勤组的人员配送签到用的物品。', '可以帮你准备好签到用品的数量清单，方便后续核对。']);
-  for (const m of all) {
+  for (const { id, text, q2 } of all) {
+    const m = { id, text, q2: q2! };
     assert.equal(m.q2.origin, 'ChRonic 2026-11-18 确认直接采用'); assert.doesNotMatch(JSON.stringify(m.q2), /待审阅|待确认/);
     assert.equal(m.q2.options[2].text, '不记得或不确定');
     const right = m.q2.options.find(o => o.key === m.q2.correct)!.text; assert.ok(m.text.includes(right.replace('相关', '')) || m.text.includes(right), `${m.id} 正确项应出自信息原文`);
   }
-  assert.deepEqual(all.map(m => m.q2.correct).sort(), ['A', 'A', 'A', 'B', 'B', 'B']);
-  const bad = structuredClone(content) as Content; bad.tasks[0].messages.N.q2.origin = '待审阅'; assert.match(validateContent(bad).join(), /确认直接采用/);
+  assert.deepEqual(all.map(m => m.q2!.correct).sort(), ['A', 'A', 'A', 'B', 'B', 'B']);
+  const bad = structuredClone(content) as Content; bad.tasks[0].messages.N.q2!.origin = '待审阅'; assert.match(validateContent(bad).join(), /确认直接采用/);
 });
 
 test('拉丁方与文档逐格一致：P01—P03 只收通知、P04—P06 只收主动服务；任务顺序固定；表外编号拒绝', () => {

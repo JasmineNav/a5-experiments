@@ -5,11 +5,12 @@
 ## 目录与命名
 
 ```
-f5-mh-pilot/audio/<材料版本>/            例如 audio/mh-pilot-2026-11-18-r1/
+f5-mh-pilot/audio/<材料版本>/            例如 audio/mh-pilot-2026-11-19-r1/（当前，183 段）
   P-01.mp3  P-02.mp3  P-03.mp3          练习 3 题
   MH01-01.mp3 … MH01-30.mp3             MH01 正式 30 题
   MH02-01.mp3 … MH02-30.mp3
   MH03-01.mp3 … MH03-30.mp3
+  MH04-01.mp3 … MH06-30.mp3             11.19 起：MH04—MH06（P04—P06 用）
   manifest.json                          清单（用下面的工具生成）
   clips.tsv                              待合成文字表（工具生成，可选）
 ```
@@ -36,3 +37,8 @@ node f5-mh-pilot/src/mh1118/audio-tool.ts check                      # 按服务
 - 3 秒间隔从上一段音频**播完**起算；实验员记录晚于 3 秒时，记录后立即播放下一题。每题同时记录「距上一段播完」和「距上一题记录」两个间隔。
 - 重播 = 重放同一个文件。
 - 会话快照里保存当时使用的清单摘要（各段 sha256），之后替换文件不影响已有记录的可追溯性。
+
+## 已有音频
+
+- `mh-pilot-2026-11-18-r1/`：93 段（练习 + MH01—MH03），晓晓 zh-CN-XiaoxiaoNeural。
+- `mh-pilot-2026-11-19-r1/`：183 段。练习与 MH01—MH03 的 93 段原样照搬 11.18（sha256 相同）；MH04—MH06 的 90 段用同一方法新生成：edge-tts 7.3.1、zh-CN-XiaoxiaoNeural 默认语速 → ffmpeg 两遍 loudnorm（I=-16、TP=-1.5、LRA=11、linear=true）→ 24 kHz 单声道 96 kbps mp3；离线识别（sherpa-onnx paraformer-zh）逐段核对数字与文字。核对表在仓库外（mh-1119/audio-xiaoxiao/verification.md）。
