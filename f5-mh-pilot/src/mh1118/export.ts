@@ -34,10 +34,19 @@ export const HEADERS = {
     'pause_count', 'pause_total_ms', 'trial_ms', 'trial_excl_pause_ms', 'cross_page_clock', 'voice', 'practice_attempts', 'notes', 'warnings', 'event_count'],
 } as const;
 export type CsvKind = keyof typeof HEADERS;
+/**
+ * 每个 CSV 末尾都追加两列设计信息：group（N 通知组 / A 主动服务组）与 comparison_scope。
+ * 11.19 材料起组别与路线、题目绑定（P01—P03 做 MH01—MH03，P04—P06 做 MH04—MH06），comparison_scope = within_group_only：只做组内比较。
+ */
+export const DESIGN_COLUMNS = ['group', 'comparison_scope'] as const;
 /** 量表列随材料而定：干扰 7 列 + 负荷 6 列。 */
 export function headers(kind: CsvKind, c: Content): string[] {
-  if (kind !== 'scales') return [...HEADERS[kind]];
-  return [...HEADERS.scales, ...interferenceKeys(c).map(k => `interference_${k}`), ...c.questionnaire.workload.items.map(i => `workload_${i.key}`)];
+  const head = kind !== 'scales' ? [...HEADERS[kind]] : [...HEADERS.scales, ...interferenceKeys(c).map(k => `interference_${k}`), ...c.questionnaire.workload.items.map(i => `workload_${i.key}`)];
+  return [...head, ...DESIGN_COLUMNS];
+}
+/** 会话的组别与比较范围（11.18 会话没有 design，比较范围留空）。 */
+export function designOf(s: any): { group: string; comparison_scope: string; note: string } {
+  return { group: s.group ?? '', comparison_scope: s.content?.design?.comparison_scope ?? '', note: s.content?.design?.note ?? '' };
 }
 
 export function rows(kind: CsvKind, events: MhEvent[], messages: MessageView[]): unknown[][] {
@@ -63,7 +72,7 @@ export function rows(kind: CsvKind, events: MhEvent[], messages: MessageView[]):
         msg?.decided_wall ?? '', msg?.send_wall ?? '', msg?.settled_wall ?? '', msg?.device_events.length ? JSON.stringify(msg.device_events) : '']);
     } else if (kind === 'scales') {
       const c = s.content as Content; const used = cond ? interferenceItems(c, cond.type).flatMap(x => x.items.map(i => i.key)) : [];
-      const q2spec = cond ? c.tasks[t.index].messages[cond.type as 'N' | 'A'].q2 : null;
+      const q2spec = cond ? (t.meta as Content['tasks'][number]).messages[cond.type as 'N' | 'A'].q2 ?? null : null;
       const comp = t.comprehension?.data; const inter = t.interference?.data.values ?? null; const work = t.workload?.data.values ?? null;
       const mode = !t.plan ? '' : t.plan.data.message_presented ? 'full' : 'workload_only';
       const skipped = t.plan?.data.message_presented && comp?.q1 === c.questionnaire.comprehension.q1.skip_interference_on;
@@ -83,13 +92,14 @@ export function rows(kind: CsvKind, events: MhEvent[], messages: MessageView[]):
         s.practice.attempt, s.notes.filter((n: MhEvent) => n.data.task === t.index).map((n: MhEvent) => n.data.text).join(' | '), s.warnings.join(' | '), s.event_count]);
     }
   }
-  return out;
+  const d = designOf(s);
+  return out.map(r => [...r, d.group, d.comparison_scope]);
 }
 
 export function exportJson(events: MhEvent[], receipts: { seq: number; received_at: string }[], messages: MessageView[]) {
   const s = reduce(events);
   return {
-    experiment: EXPERIMENT, session_id: s.session_id, participant: s.participant, material_version: s.material_version, site_version: s.site_version, conditions: s.conditions,
+    experiment: EXPERIMENT, session_id: s.session_id, participant: s.participant, material_version: s.material_version, site_version: s.site_version, design: designOf(s), q2_version: s.content.q2_version ?? null, conditions: s.conditions,
     clock: 'elapsed_ms 均相对该任务「出发」（trial_start）；同一页面内用平板 performance.now 单调时钟，跨页面（刷新/重开）退回平板墙钟并标记 cross_page_clock；服务器接收与发送时间（UTC）另存，不与平板时间相减。trigger_lag_ms＝平板上触发事件产生到该批事件发出（同一页面单调时钟），不含网络单程时间。',
     presentation: s.content.presentation, audio: s.audio, timings: s.content.timings,
     tasks: s.tasks.map((t: any) => ({ task_id: t.id, condition: t.condition, phase: t.phase, scale_step: scaleStep(t), stats: t.formal?.stats ?? null,

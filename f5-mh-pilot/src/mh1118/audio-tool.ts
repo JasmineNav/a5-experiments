@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { loadContent, loadAudio, expectedClips, AUDIO_ROOT } from './content.ts';
 
 /**
- * 预生成音频工具（MH pilot 11.18）。
+ * 预生成音频工具（MH pilot 11.18 起；按当前默认材料的版本文件夹工作）。
  *   list      写出 audio/<材料版本>/clips.tsv：每段的编号、建议文件名与应朗读的文字，交给语音合成。
  *   manifest  扫描 audio/<材料版本>/ 下名为「<编号>.<扩展名>」的文件，计算 sha256，写出 manifest.json。
  *   check     按服务器同样的规则核对 manifest.json，列出可用段数与问题。

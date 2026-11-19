@@ -15,6 +15,8 @@ export const PARTICIPANT_PATTERN: RegExp;
 export function span(a: MhEvent | null | undefined, b: MhEvent | null | undefined): number | null;
 export function sameClock(a: MhEvent | null | undefined, b: MhEvent | null | undefined): boolean;
 export function parseCondition(code: string): { type: 'N' | 'A'; timing: 'T0' | 'T1' | 'T2' } | null;
+export function groupOf(content: any, participant: string): { id: string; participants: string[]; tasks: string[] } | null;
+export function tasksFor(content: any, participant: string): any[];
 export function conditionsFor(content: any, participant: string): TaskCondition[] | null;
 export function eventProblem(e: unknown): string | null;
 export function reduce(events: MhEvent[]): any;
