@@ -1,0 +1,229 @@
+{
+  "site_version": "unmeasured-2026-11-20",
+  "measured": false,
+  "note": "现场走一遍后填写：每条路线的路标（label 写现场能一眼认出的名字，3—5 个）、平直路段入口、距目标5米处，并把 measured 改为 true、site_version 改为标定日期。路标只作位置的辅助记录，不影响发送；已开始的会话保留各自的位置快照。",
+  "tasks": {
+    "ML01": {
+      "landmarks": [
+        {
+          "key": "l1",
+          "segment": "to_target1",
+          "label": "路标1",
+          "description": "待现场确定（B栋天台 → A314 途中）"
+        },
+        {
+          "key": "l2",
+          "segment": "to_target1",
+          "label": "路标2",
+          "description": "待现场确定（B栋天台 → A314 途中）"
+        },
+        {
+          "key": "l3",
+          "segment": "to_target2",
+          "label": "路标3",
+          "description": "待现场确定（A314 → A412 途中）"
+        },
+        {
+          "key": "l4",
+          "segment": "to_target2",
+          "label": "路标4",
+          "description": "待现场确定（A314 → A412 途中）"
+        }
+      ],
+      "flat_entry": {
+        "label": "平直路段入口",
+        "description": "待现场测量后填写（去 A412 途中、已确定方向后的平层直走路段起点）"
+      },
+      "t2_point": {
+        "label": "距目标5米",
+        "description": "待现场测量后填写（A412 门前 5 米处）",
+        "distance_before_target_m": 5
+      }
+    },
+    "ML02": {
+      "landmarks": [
+        {
+          "key": "l1",
+          "segment": "to_target1",
+          "label": "路标1",
+          "description": "待现场确定（A栋3楼沙发旁 → B225 途中）"
+        },
+        {
+          "key": "l2",
+          "segment": "to_target1",
+          "label": "路标2",
+          "description": "待现场确定（A栋3楼沙发旁 → B225 途中）"
+        },
+        {
+          "key": "l3",
+          "segment": "to_target2",
+          "label": "路标3",
+          "description": "待现场确定（B225 → B204 途中）"
+        },
+        {
+          "key": "l4",
+          "segment": "to_target2",
+          "label": "路标4",
+          "description": "待现场确定（B225 → B204 途中）"
+        }
+      ],
+      "flat_entry": {
+        "label": "平直路段入口",
+        "description": "待现场测量后填写（去 B204 途中、已确定方向后的平层直走路段起点）"
+      },
+      "t2_point": {
+        "label": "距目标5米",
+        "description": "待现场测量后填写（B204 门前 5 米处）",
+        "distance_before_target_m": 5
+      }
+    },
+    "ML03": {
+      "landmarks": [
+        {
+          "key": "l1",
+          "segment": "to_target1",
+          "label": "路标1",
+          "description": "待现场确定（B225 → A329 途中）"
+        },
+        {
+          "key": "l2",
+          "segment": "to_target1",
+          "label": "路标2",
+          "description": "待现场确定（B225 → A329 途中）"
+        },
+        {
+          "key": "l3",
+          "segment": "to_target2",
+          "label": "路标3",
+          "description": "待现场确定（A329 → A302 途中）"
+        },
+        {
+          "key": "l4",
+          "segment": "to_target2",
+          "label": "路标4",
+          "description": "待现场确定（A329 → A302 途中）"
+        }
+      ],
+      "flat_entry": {
+        "label": "平直路段入口",
+        "description": "待现场测量后填写（去 A302 途中、已确定方向后的平层直走路段起点）"
+      },
+      "t2_point": {
+        "label": "距目标5米",
+        "description": "待现场测量后填写（A302 门前 5 米处）",
+        "distance_before_target_m": 5
+      }
+    },
+    "ML05": {
+      "landmarks": [
+        {
+          "key": "l1",
+          "segment": "to_target1",
+          "label": "路标1",
+          "description": "待现场确定（B316 → B225 途中）"
+        },
+        {
+          "key": "l2",
+          "segment": "to_target1",
+          "label": "路标2",
+          "description": "待现场确定（B316 → B225 途中）"
+        },
+        {
+          "key": "l3",
+          "segment": "to_target2",
+          "label": "路标3",
+          "description": "待现场确定（B225 → A205 途中）"
+        },
+        {
+          "key": "l4",
+          "segment": "to_target2",
+          "label": "路标4",
+          "description": "待现场确定（B225 → A205 途中）"
+        }
+      ],
+      "flat_entry": {
+        "label": "平直路段入口",
+        "description": "待现场测量后填写（去 A205 途中、已确定方向后的平层直走路段起点）"
+      },
+      "t2_point": {
+        "label": "距目标5米",
+        "description": "待现场测量后填写（A205 门前 5 米处）",
+        "distance_before_target_m": 5
+      }
+    },
+    "ML06": {
+      "landmarks": [
+        {
+          "key": "l1",
+          "segment": "to_target1",
+          "label": "路标1",
+          "description": "待现场确定（A222 → B207 途中）"
+        },
+        {
+          "key": "l2",
+          "segment": "to_target1",
+          "label": "路标2",
+          "description": "待现场确定（A222 → B207 途中）"
+        },
+        {
+          "key": "l3",
+          "segment": "to_target2",
+          "label": "路标3",
+          "description": "待现场确定（B207 → B栋1楼B104 途中）"
+        },
+        {
+          "key": "l4",
+          "segment": "to_target2",
+          "label": "路标4",
+          "description": "待现场确定（B207 → B栋1楼B104 途中）"
+        }
+      ],
+      "flat_entry": {
+        "label": "平直路段入口",
+        "description": "待现场测量后填写（去 B栋1楼B104 途中、已确定方向后的平层直走路段起点）"
+      },
+      "t2_point": {
+        "label": "距目标5米",
+        "description": "待现场测量后填写（B栋1楼B104 门前 5 米处）",
+        "distance_before_target_m": 5
+      }
+    },
+    "ML07": {
+      "landmarks": [
+        {
+          "key": "l1",
+          "segment": "to_target1",
+          "label": "路标1",
+          "description": "待现场确定（B225 → A123 途中）"
+        },
+        {
+          "key": "l2",
+          "segment": "to_target1",
+          "label": "路标2",
+          "description": "待现场确定（B225 → A123 途中）"
+        },
+        {
+          "key": "l3",
+          "segment": "to_target2",
+          "label": "路标3",
+          "description": "待现场确定（A123 → A112 途中）"
+        },
+        {
+          "key": "l4",
+          "segment": "to_target2",
+          "label": "路标4",
+          "description": "待现场确定（A123 → A112 途中）"
+        }
+      ],
+      "flat_entry": {
+        "label": "平直路段入口",
+        "description": "待现场测量后填写（去 A112 途中、已确定方向后的平层直走路段起点）"
+      },
+      "t2_point": {
+        "label": "距目标5米",
+        "description": "待现场测量后填写（A112 门前 5 米处）",
+        "distance_before_target_m": 5
+      }
+    }
+  }
+}
