@@ -1,0 +1,129 @@
+{
+  "version": "ml-q2-2026-11-20-r1",
+  "note": "ML 全部 6 道理解题第2题集中放在这里。ML01—ML03 的通知原文与 MH01—MH03 相同，沿用 MH-N01—MH-N03 的第2题（ChRonic 2026-11-18 确认）；ML05—ML07 为新写的主动服务第2题（ChRonic 2026-11-20 确认直接采用）。要改题目、选项或正确答案，只改本文件并把 version 加一（如 ml-q2-2026-11-20-r2），重启服务即可。C 项固定为「不记得或不确定」，正确项只能是 A 或 B。",
+  "items": [
+    {
+      "message_id": "ML-N01",
+      "question": "眼镜信息说，今天的资料交接时间调整到了几点？",
+      "options": [
+        {
+          "key": "A",
+          "text": "下午三点"
+        },
+        {
+          "key": "B",
+          "text": "下午四点半"
+        },
+        {
+          "key": "C",
+          "text": "不记得或不确定"
+        }
+      ],
+      "correct": "B",
+      "origin": "ChRonic 2026-11-18 确认直接采用",
+      "reused_from": "MH-N01"
+    },
+    {
+      "message_id": "ML-N02",
+      "question": "眼镜信息说，今天下午几点要检查设备的供电情况？",
+      "options": [
+        {
+          "key": "A",
+          "text": "下午三点"
+        },
+        {
+          "key": "B",
+          "text": "下午两点"
+        },
+        {
+          "key": "C",
+          "text": "不记得或不确定"
+        }
+      ],
+      "correct": "B",
+      "origin": "ChRonic 2026-11-18 确认直接采用",
+      "reused_from": "MH-N02"
+    },
+    {
+      "message_id": "ML-N03",
+      "question": "眼镜信息说，明天由谁配送签到用的物品？",
+      "options": [
+        {
+          "key": "A",
+          "text": "后勤组的人员"
+        },
+        {
+          "key": "B",
+          "text": "接待组的人员"
+        },
+        {
+          "key": "C",
+          "text": "不记得或不确定"
+        }
+      ],
+      "correct": "A",
+      "origin": "ChRonic 2026-11-18 确认直接采用",
+      "reused_from": "MH-N03"
+    },
+    {
+      "message_id": "ML-A05",
+      "question": "眼镜信息说，可以帮你联系谁？",
+      "options": [
+        {
+          "key": "A",
+          "text": "活动的负责人"
+        },
+        {
+          "key": "B",
+          "text": "资料的接收人"
+        },
+        {
+          "key": "C",
+          "text": "不记得或不确定"
+        }
+      ],
+      "correct": "B",
+      "origin": "ChRonic 2026-11-20 确认直接采用"
+    },
+    {
+      "message_id": "ML-A06",
+      "question": "眼镜信息说，可以帮你查询什么？",
+      "options": [
+        {
+          "key": "A",
+          "text": "设备对应的配件型号"
+        },
+        {
+          "key": "B",
+          "text": "配件的库存数量"
+        },
+        {
+          "key": "C",
+          "text": "不记得或不确定"
+        }
+      ],
+      "correct": "A",
+      "origin": "ChRonic 2026-11-20 确认直接采用"
+    },
+    {
+      "message_id": "ML-A07",
+      "question": "眼镜信息说，可以帮你向负责人反馈什么？",
+      "options": [
+        {
+          "key": "A",
+          "text": "来访人员的到场情况"
+        },
+        {
+          "key": "B",
+          "text": "资料递交的情况"
+        },
+        {
+          "key": "C",
+          "text": "不记得或不确定"
+        }
+      ],
+      "correct": "B",
+      "origin": "ChRonic 2026-11-20 确认直接采用"
+    }
+  ]
+}
