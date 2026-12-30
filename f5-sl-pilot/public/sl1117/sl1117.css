@@ -1,0 +1,45 @@
+/* A5 SL pilot（11.17）：沿用 pilot3sl 卡片、排序与登记表布局，补充「任务 k/3」、11.17 版量表与主试页样式（取自 SH 正式版）。 */
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#18344e;font:18px/1.65 "Microsoft YaHei","Segoe UI",system-ui,sans-serif}
+header{padding:12px 28px;background:#172d43;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:20px}header #save{font-size:14px}
+header .header-home{margin:0;padding:6px 14px;background:#e3eaf0;color:#17222d;font-size:16px}
+main{max-width:1400px;margin:24px auto;padding:0 24px}h1{font-size:30px;line-height:1.3;margin:0 0 12px}h2{font-size:24px;margin:0 0 14px;color:#10324d}h3{font-size:20px;margin:0 0 10px;color:#10324d}
+p{max-width:none}input,select,button{font:inherit}
+input[type=text],select{padding:8px 10px;border:1px solid #bdccda;border-radius:6px;width:100%;background:#fff;color:inherit}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:#1476a5}
+button{background:#1d577e;color:#fff;border:0;padding:12px 24px;border-radius:6px;cursor:pointer;margin:12px 12px 0 0}button.secondary{background:#e3eaf0;color:#17222d}button.danger{background:#fbe9e7;color:#962f25}button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cb7700;outline-offset:2px}
+#error{background:#fff0e8;color:#7b2600;border:2px solid #9d3b12;padding:14px 28px;position:sticky;top:0;z-index:3}#error button{margin-left:12px}
+.notice-box{background:#fff4e5;color:#7b4a00;border:1px solid #e0b46f;border-radius:8px;padding:10px 16px;margin:12px 0}
+.card{background:#fff;border:1px solid #dfe7ee;border-radius:14px;box-shadow:0 2px 7px #12334e06;padding:26px 30px;margin:0 0 22px;min-width:0}
+.hint{font-size:15px;color:#5a6d80}.instruction{margin:0 0 6px;padding-left:22px}.instruction li{margin:2px 0}
+.scenario-text p{margin:0 0 10px;font-size:20px;line-height:1.8}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+.notice{padding:14px 0;border-bottom:1px solid #edf1f5}.notice:last-child{border-bottom:0}.notice h3{font-size:18px;margin:0 0 2px}.notice .dept{font-size:14px;color:#718297;margin:0 0 4px}.notice p{margin:0}
+.sort-row{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:10px;margin:10px 0}
+.choice-row{display:flex;flex-wrap:wrap;gap:8px 22px;margin:8px 0}.choice-row label{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.counter{font-size:15px;color:#486077;border-top:1px solid #edf1f5;margin-top:16px;padding-top:10px}
+.records{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:22px}
+.record .origin{background:#f4f8fb;border-radius:8px;padding:12px 14px;margin:0 0 12px}.record .origin h3{font-size:17px;margin:0}.record .origin .dept{font-size:14px;color:#718297;margin:2px 0}.record .origin p{margin:4px 0 0}
+.record label{display:block;margin:10px 0 4px;font-size:16px;color:#486077}
+.progress{width:60%;min-width:420px;max-width:100%;margin:0 auto 22px;padding:12px 22px 8px;background:#fff;border:1px solid #dce5ed;border-radius:60px}
+.progress-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg{height:8px;border-radius:4px;background:#dce5ed;overflow:hidden}.seg span{display:block;height:100%;background:#78b4d7;transition:width .16s ease}
+.seg-labels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:15px;color:#8090a0;margin-top:4px}.seg-labels .reached{color:#18344e}
+.q-section{margin:18px 0 6px}.q-block{border:1px solid #dce5ed;border-radius:10px;padding:14px 18px;margin:12px 0;background:#fff}.q-block legend{font-weight:600;padding:0 4px}
+.likert{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}.likert label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;text-align:center;border:1px solid #dce5ed;border-radius:6px;padding:8px 2px;cursor:pointer}
+.likert label:has(input:checked){border-color:#1476a5;background:#eef6fb}
+.setup{max-width:900px}.session{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #d1d9e2;padding:10px 0}.session button{margin-top:4px}
+.field-row{display:flex;gap:12px;align-items:center}.field-row input{max-width:240px}
+details summary{cursor:pointer;font-weight:bold}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}.progress{width:100%;min-width:0}.likert{grid-template-columns:repeat(4,1fr)}.records{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.seg span{transition:none}}
+.select-title{margin-top:22px}
+.task-top{position:relative}.task-label{position:absolute;right:4px;top:-2px;font-size:13px;color:#6a7b8c;letter-spacing:.5px}
+.q-card{max-width:980px;margin:0 auto}.q-card h2{margin-top:0}
+.q-option{display:flex;align-items:center;gap:10px;border:1px solid #dce5ed;border-radius:6px;padding:10px 14px;margin:8px 0;cursor:pointer}
+.q-option:has(input:checked){border-color:#1476a5;background:#eef6fb}
+.review{background:#f4f8fb;border-left:4px solid #1476a5;padding:12px 16px;margin:12px 0;border-radius:4px}.review p{margin:6px 0}
+.section-title{margin:22px 0 4px;font-size:17px}
+.assign-table{border-collapse:collapse;margin:10px 0}.assign-table th,.assign-table td{border:1px solid #d1d9e2;padding:4px 12px;text-align:center}.assign-table td.left{text-align:left}
+.glasses-status{font-size:14px}.glasses-status.bad{color:#a12b2b}
+.interview h3{margin-top:18px}
+@media(max-width:900px){.task-label{position:static;display:block;text-align:right;margin-bottom:6px}}

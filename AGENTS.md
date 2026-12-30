@@ -8,7 +8,7 @@
 
 ## 仓库结构
 
-npm 工作区单仓，每套实验是根目录下的 `f5-<sh|sl|mh|ml>-<版本>` 目录（当前有 `f5-sh-pilot`、`f5-sl-pilot`），内容、预分配、配置、测试和数据在各自目录内；共用代码在 `packages/`：`@a5/glasses`（眼镜契约、Mock/雷鸟适配器、Android 显示端 `rayneo-display/`，所有分项发消息都走它）和 `@a5/desktop`（静态桌面模拟：状态机、存储、导出、被试端与后台页，SH、SL 共用）。以后的动态行走分项只依赖 `@a5/glasses`。根目录只放共用启动器 `scripts/`、`tsconfig.base.json` 和工作区配置。`reffers/` 是外部参考项目，不属于工作区。
+npm 工作区单仓，每套实验是根目录下的 `f5-<sh|sl|mh|ml>-<版本>` 目录（当前有 `f5-sh-pilot`、`f5-sl-pilot`、`f5-mh-pilot`；`f5-mh-pilot` 是独立的平板操作台，不依赖 `@a5/desktop`，见其 README），内容、预分配、配置、测试和数据在各自目录内；共用代码在 `packages/`：`@a5/glasses`（眼镜契约、Mock/雷鸟适配器、Android 显示端 `rayneo-display/`，所有分项发消息都走它）和 `@a5/desktop`（静态桌面模拟：状态机、存储、导出、被试端与后台页，SH、SL 共用）。以后的动态行走分项只依赖 `@a5/glasses`。根目录只放共用启动器 `scripts/`、`tsconfig.base.json` 和工作区配置。`reffers/` 是外部参考项目，不属于工作区。
 
 ## 常用命令
 

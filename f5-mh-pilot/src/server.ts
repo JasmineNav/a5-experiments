@@ -1,74 +1,36 @@
-import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { lanAddresses } from '../../scripts/network.mjs';
+import { mkdir } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { Pilot4MhStore } from './store.ts';
+import { createPilot4MhApp, lanUrls } from './app.ts';
+import { knownVersions, loadContent, loadSite } from './content.ts';
 
-const root = join(import.meta.dirname, '..');
-const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
-const port = Number(process.env.PORT ?? pkg.a5.launcher.port);
-const require = createRequire(import.meta.url);
-const web = join(root, 'public');
-const demo = join(root, 'content', 'demo');
-const assets = new Map<string, [string, string]>([
-  ...['/', '/admin', '/ipad'].map((url): [string, [string, string]] => [url, [join(web, 'admin.html'), 'text/html; charset=utf-8']]),
-  ...['app.js', 'bank.js', 'session.js', 'storage.js', 'subtraction.js', 'media.js'].map((name): [string, [string, string]] => [`/r9/${name}`, [join(web, name), 'text/javascript; charset=utf-8']]),
-  ['/sw.js', [join(web, 'sw.js'), 'text/javascript; charset=utf-8']],
-  ...['icon-192.png', 'icon-512.png'].map((name): [string, [string, string]] => [`/${name}`, [join(web, name), 'image/png']]),
-  ['/r9/admin.css', [join(web, 'admin.css'), 'text/css; charset=utf-8']],
-  ['/manifest.webmanifest', [join(web, 'manifest.webmanifest'), 'application/manifest+json; charset=utf-8']],
-  ['/demo/bank.json', [join(demo, 'bank.json'), 'application/json; charset=utf-8']],
-  ['/vendor/fflate.js', [join(dirname(require.resolve('fflate/package.json')), 'esm', 'browser.js'), 'text/javascript; charset=utf-8']],
-]);
-const server = createServer(async (req, res) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
-  res.setHeader('Cache-Control', 'no-cache');
-  const path = req.url?.split('?')[0] ?? '';
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
-    return;
-  }
-  if (path === '/ipad.html' || path === '/ipad/') {
-    res.writeHead(307, { Location: '/ipad' }).end();
-    return;
-  }
-  if (path === '/api/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' }).end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, experiment_id: pkg.name }));
-    return;
-  }
-  const audio = /^\/demo\/audio\/(M(?:0[1-9]|1[0-5])\.wav)$/.exec(path);
-  const archive = /^\/subtraction\/(MH-SUB-0[1-5]\.zip)$/.exec(path);
-  const asset = assets.get(path)
-    ?? (audio ? [join(demo, 'audio', audio[1]), 'audio/wav'] : null)
-    ?? (archive ? [join(root, 'content', 'subtraction', archive[1]), 'application/zip'] : null);
-  if (!asset) { res.writeHead(404).end(); return; }
-  try {
-    const data = await readFile(asset[0]);
-    res.writeHead(200, { 'Content-Type': asset[1], 'Content-Length': data.length }).end(req.method === 'HEAD' ? undefined : data);
-  } catch (error) {
-    console.error('无法读取语音计算程序资源：', error);
-    res.writeHead(500).end();
-  }
-});
-let closing = false;
+/**
+ * A5 pilot4（2）MH01 入口：默认端口 5178，监听地址 HOST（默认 0.0.0.0，平板可经局域网访问；只在本机用可设 HOST=127.0.0.1）。
+ * 独立数据目录 runtime/pilot4-mh-1115；不连接眼镜、不发信息。按用户的局域网规则不加登录或配对。
+ */
+const port = Number(process.env.PORT ?? 5178);
+if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT必须是0—65535的整数。');
+const host = process.env.HOST ?? '0.0.0.0';
+const content = loadContent(), site = loadSite();
+// 优先 A5_PILOT4_MH_RUNTIME_DIR；启动器传入的 A5_RUNTIME_DIR（f5-mh-pilot/runtime）下用子目录；默认同一位置
+const runtime = resolve(process.env.A5_PILOT4_MH_RUNTIME_DIR ?? join(process.env.A5_RUNTIME_DIR ?? join(import.meta.dirname, '../runtime'), 'pilot4-mh-1115'));
+await mkdir(runtime, { recursive: true });
+const store = new Pilot4MhStore(join(runtime, 'pilot4mh.sqlite'), knownVersions(content));
+const server = createPilot4MhApp(store, content, site, { port: () => { const a = server.address(); return typeof a === 'object' && a ? a.port : port; }, host });
+let stopping = false;
 function shutdown() {
-  if (closing) return;
-  closing = true;
-  server.close(error => {
-    if (error) { console.error(error); process.exitCode = 1; }
-    if (process.connected) process.disconnect?.();
-  });
+  if (stopping) return; stopping = true;
+  server.closeIdleConnections();
+  server.close(() => { store.close(); if (process.connected) process.disconnect?.(); });
 }
-process.on('message', message => {
-  if (message && typeof message === 'object' && 'type' in message && message.type === 'a5:shutdown') shutdown();
+server.on('error', error => { console.error('pilot4 MH 启动失败：', error.message); store.close(); process.exitCode = 1; });
+server.listen(port, host, () => {
+  const actual = (server.address() as { port: number }).port;
+  console.log(`A5 pilot4（2）MH01：本机操作台 http://127.0.0.1:${actual}/   后台 http://127.0.0.1:${actual}/admin`);
+  if (host !== '127.0.0.1' && host !== 'localhost') for (const item of lanUrls(actual)) console.log(`平板（${item.name}）：${item.url}`);
+  console.log(`监听 ${host}:${actual}；独立数据库：${join(runtime, 'pilot4mh.sqlite')}；材料 ${content.material_version}；现场位置 ${site.site_version}${site.measured ? '' : '（尚未现场测量）'}`);
+  console.log('本 pilot 不连接眼镜、不发信息；只记录 T0/T1/T2 候选时刻。');
 });
-process.on('disconnect', shutdown);
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
-server.listen(port, '0.0.0.0', () => {
-  const address = server.address();
-  const actualPort = typeof address === 'object' && address ? address.port : port;
-  console.log(`语音计算控制台：http://127.0.0.1:${actualPort}/admin`);
-  for (const item of lanAddresses(actualPort)) console.log(`手机同一局域网入口：${item.base_url}/admin（${item.name}）`);
-});
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, shutdown);
+process.on('message', message => { if (typeof message === 'object' && message !== null && 'type' in message && message.type === 'a5:shutdown') shutdown(); });
+if (process.connected) process.on('disconnect', shutdown);
