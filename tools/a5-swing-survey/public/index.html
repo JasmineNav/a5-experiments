@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A5-1 外部通知信息价值预研究</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" id="brand-icon"></span>
+        <span class="brand-title">A5-1 外部通知价值研究</span>
+        <span class="badge badge-accent">阶段一 · 预研究</span>
+      </div>
+
+      <nav class="segmented research-only" role="tablist" aria-label="主视图切换">
+        <button class="segmented-btn is-active" data-view="survey" role="tab" aria-selected="true" id="tab-survey"></button>
+        <button class="segmented-btn" data-view="method" role="tab" aria-selected="false" id="tab-method"></button>
+        <button class="segmented-btn" data-view="data" role="tab" aria-selected="false" id="tab-data"></button>
+      </nav>
+
+      <div class="topbar-meta research-only">
+        <button class="icon-btn" id="btn-copy-link" type="button" title="复制纯被试作答链接（隐藏研究规范与后台数据）"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 视图 1：阶段一权重预研究问卷（直接点数分配法） -->
+    <section id="view-survey" class="view-panel is-active" role="tabpanel">
+      <div class="survey-container">
+        <div class="stepper" id="survey-stepper" aria-label="问卷进度"></div>
+        <div id="survey-stage"></div>
+      </div>
+    </section>
+
+    <!-- 视图 2：研究方法、标准与真实通知素材库 -->
+    <section id="view-method" class="view-panel research-only" role="tabpanel">
+      <div id="method-root"></div>
+    </section>
+
+    <!-- 视图 3：实时试填与预调研数据汇总（严禁虚构结果） -->
+    <section id="view-data" class="view-panel research-only" role="tabpanel">
+      <div id="data-root"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

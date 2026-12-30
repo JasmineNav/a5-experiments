@@ -1,0 +1,13 @@
+{
+  "name": "a5-stage2-survey",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "build:data": "node scripts/build-cases-data.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
+  }
+}

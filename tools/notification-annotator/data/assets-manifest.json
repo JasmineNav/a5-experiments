@@ -1,0 +1,34 @@
+{
+  "fonts": [
+    "picosanssc_bold.ttf",
+    "picosanssc_regular.ttf"
+  ],
+  "icons": [
+    "alipay.png.png",
+    "bilibili.png.png",
+    "cainiao.png.png",
+    "calendar.png.png",
+    "dingtalk.png.png",
+    "douyin.png.png",
+    "feishu.png.png",
+    "health.png.png",
+    "iqiyi.png.png",
+    "mail.png.png",
+    "meituan.png.png",
+    "phone.png.png",
+    "sms.png.png",
+    "taobao.png.png",
+    "umetrip.png.png",
+    "wechat.png.png",
+    "xiaohongshu.png.png",
+    "xiaomi card.png.png"
+  ],
+  "scenes": [
+    "corridor_walking.png",
+    "desktop_assembly.png",
+    "museum_visit.png",
+    "restaurant_dining.png",
+    "social_meeting.png",
+    "warehouse_checking.png"
+  ]
+}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A5 阶段三 · 静态高负荷实验（Swiss UX 版）</title>
+  <link rel="stylesheet" href="/tokens.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">A5</span>
+          <span>静态高负荷实验 <span class="brand-sub">· SH</span></span>
+        </div>
+        <div class="topbar-meta" id="topMeta"></div>
+      </div>
+    </header>
+    <nav class="ruler-bar is-hidden" id="rulerBar" aria-label="实验进度刻度">
+      <div class="ruler-inner" id="rulerInner"></div>
+    </nav>
+    <div id="liveAnnouncer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+    <main class="main" id="app"></main>
+  </div>
+  <script type="module" src="/sh.js"></script>
+</body>
+</html>

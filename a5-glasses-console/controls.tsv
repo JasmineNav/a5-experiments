@@ -1,0 +1,21 @@
+settings	系统设置	am start -a android.settings.SETTINGS
+display	回到 A5	am start -n link.ironip.glasses.display/.MainActivity
+wake	唤醒屏幕	input keyevent 224
+back	返回	input keyevent 4
+home	眼镜主页	input keyevent 3
+recent	最近应用	input keyevent 187
+prev	上一项	input keyevent 21
+ok	确认	input keyevent 23
+next	下一项	input keyevent 22
+up	向上选择	input keyevent 19
+hold	长按确认	input keyevent --longpress 23
+down	向下选择	input keyevent 20
+swipeLeft	左滑	input swipe 490 240 140 240 280
+swipeUp	上滑	input swipe 310 390 310 145 280
+swipeRight	右滑	input swipe 140 240 490 240 280
+lower	音量 −	input keyevent 25
+swipeDown	下滑	input swipe 310 145 310 390 280
+raise	音量 ＋	input keyevent 24
+focus	相机对焦	input keyevent 80
+camera	相机快门	input keyevent 27
+apps	应用设置	am start -a android.settings.APPLICATION_SETTINGS

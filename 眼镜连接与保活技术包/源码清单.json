@@ -1,0 +1,90 @@
+{
+  "说明": "当前工作区源码快照，可能含未提交修改；不含运行数据库、设备序列号、驱动、SDK、APK或被试数据。源码参考不是可独立构建的完整仓库。",
+  "files": [
+    {
+      "source": "scripts/rayneo-control.mjs",
+      "copy": "源码参考/scripts/rayneo-control.mjs",
+      "sha256": "11d2ef7ba877e3e69dfa3d8f3da1856cc176c3daa6ba874751d4f46771207fbb"
+    },
+    {
+      "source": "f5-sh-pilot/src/adapters/rayneo-glasses.ts",
+      "copy": "源码参考/f5-sh-pilot/src/adapters/rayneo-glasses.ts",
+      "sha256": "15ebf156b5d1930638264e31ab348026e6ecc0cb2c8a77d70f3bbac2c9ddb283"
+    },
+    {
+      "source": "f5-sh-pilot/src/device-control.ts",
+      "copy": "源码参考/f5-sh-pilot/src/device-control.ts",
+      "sha256": "5daaffb484698206f098082d001518a96187f34ce61048006d2acde22887abd9"
+    },
+    {
+      "source": "f5-sh-pilot/src/voice-overlay-guard.ts",
+      "copy": "源码参考/f5-sh-pilot/src/voice-overlay-guard.ts",
+      "sha256": "65c808b287e647bf254128aba3e16a6c1fe44169eb8cddb9c2f455ef9cda5392"
+    },
+    {
+      "source": "f5-sh-pilot/src/contracts.ts",
+      "copy": "源码参考/f5-sh-pilot/src/contracts.ts",
+      "sha256": "96fccb121d496044d6efdcb40f73bf21b7f9c564df1a1c0b6891548176846870"
+    },
+    {
+      "source": "f5-sh-pilot/src/server.ts",
+      "copy": "源码参考/f5-sh-pilot/src/server.ts",
+      "sha256": "f371c990f28bbf133676ac31dd84ed2c268c23573a0786bf705d33ed6ad2bf06"
+    },
+    {
+      "source": "f5-sh-pilot/src/engine.ts",
+      "copy": "源码参考/f5-sh-pilot/src/engine.ts",
+      "sha256": "d06be676263f3e34613114f77453b659868bee1015e7155d72ae7c6a61cb1841"
+    },
+    {
+      "source": "f5-sh-pilot/src/store.ts",
+      "copy": "源码参考/f5-sh-pilot/src/store.ts",
+      "sha256": "da2c7906b351d134b85d002adbbea9f4f0d515d04e8363f3be81089e83ddeb1b"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/src/main/AndroidManifest.xml",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/src/main/AndroidManifest.xml",
+      "sha256": "f4421937dd8452e712a66a8e86c1eabaa801957230dc45b87dee05380ef4d1cf"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/BridgeServer.java",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/BridgeServer.java",
+      "sha256": "c7347773a089f46f4d898313a44b9350b3146a0eb52a8c025f59e3c45503c964"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/MainActivity.java",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/MainActivity.java",
+      "sha256": "2dc9c3006ff0c39aa6dc0e5497e46ee6dba3590e7a1b633864397b72c41f3b7a"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/MessageView.java",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/MessageView.java",
+      "sha256": "f326ea4c8d0f2d8c2f687ae9f4d1d19dad3f0e91ab238bd8ca3d559a82822213"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/Ledger.java",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/Ledger.java",
+      "sha256": "ded7aba8c3abac24e9ba0d92376d9a241fe490effd6c8f7969aea730e19f5f44"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/DisplayApplication.java",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/src/main/java/link/ironip/a5/rayneo/DisplayApplication.java",
+      "sha256": "2900891fa67b94bd27f363b3f0944e3a0925d4699415d511efacd0c3e700d76c"
+    },
+    {
+      "source": "f5-sh-pilot/rayneo-display/app/build.gradle.kts",
+      "copy": "源码参考/f5-sh-pilot/rayneo-display/app/build.gradle.kts",
+      "sha256": "5edcba21a00c429400fe9cfed7617613006675feb322c7184f3208dc2e5ed3ea"
+    },
+    {
+      "source": "f5-sh-pilot/tests/rayneo.test.ts",
+      "copy": "源码参考/f5-sh-pilot/tests/rayneo.test.ts",
+      "sha256": "1db5f1ae247a65b66136d6b51514aa0dbc40fe0ce24fc8ce2c8d754cc8965fd8"
+    },
+    {
+      "source": "f5-sh-pilot/tests/device-control.test.ts",
+      "copy": "源码参考/f5-sh-pilot/tests/device-control.test.ts",
+      "sha256": "a77ccdeba52498a42bb6ec4d317f1fee2e426a174316e5e3e5fa99031b4f7974"
+    }
+  ]
+}

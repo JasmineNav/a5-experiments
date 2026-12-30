@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Three-Layer Design Token Architecture (Primitive -> Semantic -> Component)
+   Derived from ui-ux-pro-max (Swiss Modernism 2.0 + Clinical Precision Teal)
+   ========================================================================== */
+
+:root {
+  /* 1. Primitive Tokens */
+  --p-stone-50: #f7f6f2;
+  --p-stone-100: #f1efe9;
+  --p-stone-200: #e4e1d8;
+  --p-stone-300: #cfcbc0;
+  --p-white: #ffffff;
+
+  --p-ink-900: #141413;
+  --p-ink-600: #57554e;
+  --p-ink-400: #8a867c;
+
+  /* Laboratory Teal — WCAG AAA 7.3:1 on #FFFFFF */
+  --p-teal-700: #0f5e6e;
+  --p-teal-800: #0a4855;
+  --p-teal-100: #ebf3f5;
+  --p-teal-200: #c5dde3;
+  --p-teal-ring: rgba(15, 94, 110, 0.24);
+
+  --p-emerald-700: #15803d;
+  --p-amber-700: #b45309;
+  --p-crimson-700: #b91c1c;
+  --p-crimson-50: #fef2f2;
+  --p-crimson-200: #fecaca;
+
+  --p-space-1: 4px;
+  --p-space-2: 8px;
+  --p-space-3: 12px;
+  --p-space-4: 16px;
+  --p-space-5: 20px;
+  --p-space-6: 24px;
+  --p-space-8: 32px;
+  --p-space-10: 40px;
+  --p-space-12: 48px;
+
+  --p-font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* 2. Semantic Tokens */
+  --bg-canvas: var(--p-stone-50);
+  --bg-surface: var(--p-white);
+  --bg-inset: var(--p-stone-100);
+  --bg-hover: #faf9f6;
+
+  --text-primary: var(--p-ink-900);
+  --text-secondary: var(--p-ink-600);
+  --text-muted: var(--p-ink-400);
+
+  --border-hairline: var(--p-stone-200);
+  --border-strong: var(--p-stone-300);
+
+  --accent-primary: var(--p-teal-700);
+  --accent-hover: var(--p-teal-800);
+  --accent-tint: var(--p-teal-100);
+  --accent-border: var(--p-teal-200);
+  --focus-ring: var(--p-teal-ring);
+
+  --status-ok: var(--p-emerald-700);
+  --status-warn: var(--p-amber-700);
+  --status-danger: var(--p-crimson-700);
+  --danger-bg: var(--p-crimson-50);
+  --danger-border: var(--p-crimson-200);
+
+  /* 3. Component Tokens */
+  --header-height: 56px;
+  --radius-panel: 8px;
+  --radius-control: 6px;
+  --radius-pill: 999px;
+  --touch-min: 44px;
+  --transition-fast: 140ms ease;
+}

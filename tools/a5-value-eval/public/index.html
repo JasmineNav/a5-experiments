@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A5-1 通知价值独立编码（编码员版）</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" id="brand-icon"></span>
+        <span class="brand-title">A5-1 通知价值独立编码</span>
+        <span class="badge badge-accent">编码员版 · 70 条</span>
+      </div>
+
+      <nav class="segmented lead-only" role="tablist" aria-label="主视图切换">
+        <button class="segmented-btn is-active" data-view="code" role="tab" aria-selected="true" id="tab-code"></button>
+        <button class="segmented-btn" data-view="data" role="tab" aria-selected="false" id="tab-data"></button>
+      </nav>
+
+      <div class="topbar-meta lead-only">
+        <button class="icon-btn" id="btn-copy-link" type="button" title="复制纯编码员作答链接"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="view-code" class="view-panel is-active" role="tabpanel">
+      <div class="eval-container" id="code-stage"></div>
+    </section>
+
+    <section id="view-data" class="view-panel lead-only" role="tabpanel">
+      <div id="data-root"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

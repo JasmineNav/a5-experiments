@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能眼镜主动服务价值与时机评估</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="cover" class="cover">
+    <section class="cover-card surface" aria-labelledby="cover-title">
+      <button type="button" class="text-button admin-entry" id="admin-entry">主试入口</button>
+      <h1 id="cover-title">智能眼镜主动服务<br>价值与时机评估</h1>
+      <p class="instructions">共 6 题，每题模拟博物馆参观中的一个独立环节，请根据画面与情景说明独立评价信息本身是否有用、此刻弹出是否打扰以及你的接受意愿。</p>
+      <form id="registration" class="registration">
+        <label for="participant-name">姓名</label>
+        <div class="registration-row">
+          <input id="participant-name" name="name" autocomplete="name" required placeholder="请输入姓名">
+          <button type="submit" id="start" class="button primary">开始评估</button>
+        </div>
+        <button type="button" id="resume" class="text-button resume" hidden>继续上次评估</button>
+        <p id="registration-error" class="error" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <div id="assessment" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <h1>智能眼镜主动服务价值与时机评估</h1>
+        <div class="topbar-actions">
+          <span id="participant-badge" class="participant-badge"></span>
+          <span id="progress" class="pill progress" aria-live="polite"></span>
+          <button id="instructions-open" type="button" class="text-button">作答说明</button>
+          <button id="admin-open" type="button" class="text-button" hidden>主试视图</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <div class="scene-column">
+        <section class="scenario surface" aria-labelledby="scenario-heading">
+          <h2 id="scenario-heading" tabindex="-1">情景说明</h2>
+          <p id="scenario-text"></p>
+        </section>
+        <figure class="stage" aria-label="情景图与智能眼镜显示的信息">
+          <img id="scene-image" alt="" hidden>
+          <img id="ar-card-image" class="ar-card-image" alt="">
+        </figure>
+      </div>
+
+      <form id="answers" class="answer-column">
+        <section class="ratings surface" aria-labelledby="ratings-heading">
+          <h2 id="ratings-heading">一、信息价值评价</h2>
+          <div id="ratings"></div>
+        </section>
+
+        <section class="ratings surface" aria-labelledby="timing-ratings-heading">
+          <h2 id="timing-ratings-heading">二、当前时机与接受度评价</h2>
+          <div id="timing-ratings"></div>
+        </section>
+
+        <footer class="form-actions">
+          <button id="previous" type="button" class="button secondary">上一题</button>
+          <p id="answer-error" class="error" role="status"></p>
+          <button id="save" type="submit" class="button primary">保存并下一题</button>
+        </footer>
+      </form>
+    </main>
+  </div>
+
+  <dialog id="instructions-dialog" aria-labelledby="instructions-title">
+    <div class="dialog-heading">
+      <h2 id="instructions-title">作答说明</h2>
+      <form method="dialog"><button class="text-button">关闭</button></form>
+    </div>
+    <p class="instructions">阅读情景说明，想象自己戴着智能眼镜，在这一刻看到图中叠加的信息。请根据自己的感受，为每个问题选择 1 至 5 分。</p>
+  </dialog>
+
+  <dialog id="completion-dialog" aria-labelledby="completion-title">
+    <h2 id="completion-title">评估已完成</h2>
+    <p>你的答案已保存，感谢参与。</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="button secondary" value="review">返回检查</button>
+      <button class="button primary" value="home" autofocus>返回首页</button>
+    </form>
+  </dialog>
+
+  <dialog id="admin-dialog" class="drawer" aria-labelledby="admin-title">
+    <div class="dialog-heading">
+      <h2 id="admin-title">主试视图</h2>
+      <form method="dialog"><button class="text-button">关闭</button></form>
+    </div>
+    <div class="admin-actions">
+      <a class="button primary" href="/api/export.csv">下载作答数据</a>
+      <button type="button" class="text-button" id="admin-exit">退出主试视图</button>
+    </div>
+    <p id="admin-status" class="admin-status" role="status"></p>
+    <table id="participants-table" hidden>
+      <thead><tr><th scope="col">参与者编号</th><th scope="col">姓名</th><th scope="col">已答题数</th></tr></thead>
+      <tbody id="participants-list"></tbody>
+    </table>
+  </dialog>
+</body>
+</html>

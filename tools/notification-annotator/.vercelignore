@@ -1,0 +1,6 @@
+/exports/
+/node_modules/
+/assets/
+/data/cases_116_backup.json
+/server.mjs
+/.env*

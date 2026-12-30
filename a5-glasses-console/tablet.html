@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A5 智能眼镜操控台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7fa;color:#1c1d24;font:15px -apple-system,BlinkMacSystemFont,"Microsoft Yahei",sans-serif;padding:2.3vw}
+header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:21px;margin:0 auto 0 0}h2{font-size:17px;margin:0 0 16px}
+button,input{font:inherit;border:1px solid #dddfe8;border-radius:10px;background:white;color:inherit;padding:12px 15px;min-height:44px}
+button{cursor:pointer;touch-action:manipulation;box-shadow:0 1px 2px #25243609}
+button.on,button:active{background:#5553d2;color:white;border-color:transparent}button:disabled{opacity:.54}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px}
+#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#keys button{padding:10px 2px;font-size:14px}#keys button:last-child{grid-column:1/-1}
+canvas{display:block;width:min(100%,86vh);touch-action:none;user-select:none;-webkit-touch-callout:none}
+canvas.dual{width:100%}
+main{background:black;display:flex;align-items:center;justify-content:center;min-height:45vh;border-radius:15px;overflow:hidden}
+#note{color:#5553d2}#state{line-height:1.7;color:#606474;overflow-wrap:anywhere}
+form{max-width:420px;margin:13vh auto;background:#fff;border:1px solid #e0e2e9;padding:30px;border-radius:20px}
+input{width:100%;margin:12px 0;font-size:20px;letter-spacing:4px}form button{width:100%}
+#view.big{position:fixed;inset:0;background:#f6f7fa;padding:12px;overflow:auto}
+.big #panel{display:block}.big aside,.big #state{display:none}
+.big canvas{width:min(100%,calc((100dvh - 88px)*1.333))}.big canvas.dual{width:min(100%,calc((100dvh - 88px)*2.666))}
+@media(max-width:880px){#panel{display:block}aside{margin-top:20px}main{min-height:28vh}}
+</style>
+<header><h1>A5　/　智能眼镜操控台</h1><span id="note">等待配对</span></header>
+<form id="pair"><b>连接电脑端</b><p>输入电脑上「平板接入」显示的 8 位配对码</p><input id="pin" inputmode="numeric" required pattern="[0-9]{8}" maxlength="8" autocomplete="off"><button class="on">连接眼镜</button></form>
+<section hidden id="view"><nav><button data-eye="0">左眼</button><button data-eye="1">右眼</button><button data-eye="2" class="on">双目</button><button id="zoom">放大</button><button disabled id="touch">仅监看</button><button disabled id="back">返回</button></nav>
+<div id="panel"><div><main><canvas width="1280" height="480"></canvas></main><p id="state"></p></div><aside><h2>眼镜遥控</h2><div id="keys"></div></aside></div></section>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),ctx=c.getContext('2d')
+let key='',eye=2,active=false,down=null,busy=false,lastFrame=0,img=null
+for(const [id,label] of /*KEYS*/){
+  const b=document.createElement('button');b.textContent=label;b.disabled=true
+  b.onclick=()=>send(id);$('#keys').append(b)
+}
+function lock(on){document.querySelectorAll('#keys button').forEach(b=>b.disabled=!on);active=on;down=null;$('#touch').textContent=on?'锁定触控':'开启触控';$('#touch').classList.toggle('on',on);$('#back').disabled=!on}
+function draw(){
+  c.width=eye===2?1280:640
+  c.classList.toggle('dual',eye===2)
+  if(img)ctx.drawImage(img,eye===1?640:0,0,c.width,480,0,0,c.width,480)
+}
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
+  eye=+b.dataset.eye;down=null
+  document.querySelectorAll('[data-eye]').forEach(x=>x.classList.toggle('on',x===b));draw()
+})
+$('#zoom').onclick=()=>{$('#zoom').textContent=$('#view').classList.toggle('big')?'还原':'放大'}
+$('#touch').onclick=()=>lock(!active)
+async function api(path,headers={},method='GET'){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500)
+  try{const r=await fetch(path,{method,headers:{Authorization:'Bearer '+key,...headers},signal:ctl.signal})
+    if(!r.ok)throw Error(r.status);return r
+  }finally{clearTimeout(timer)}
+}
+async function poll(){
+  try{
+    const s=await (await api('/status')).json()
+    $('#state').textContent=s.status.replace(/\n+/g,'　 ·　')
+    if(!s.enabled)lock(false)
+    $('#touch').disabled=!s.enabled
+    $('#note').textContent=s.enabled?'电脑已允许操控':'仅监看 · 在电脑开启操控后可触控'
+  }catch{lock(false);$('#touch').disabled=true;$('#note').textContent='连接中断，请检查电脑接入状态或刷新配对'}
+  setTimeout(poll,1500)
+}
+async function frame(){
+  if(!document.hidden)try{
+    const blob=await (await api('/frame')).blob(),url=URL.createObjectURL(blob)
+    try{
+      const next=new Image();next.src=url;await next.decode()
+      if(next.width!==1280||next.height!==480)throw Error()
+      img=next;draw();lastFrame=Date.now()
+    }finally{URL.revokeObjectURL(url)}
+  }catch{img=null;draw();lock(false);$('#state').textContent='画面读取失败，正在重试'}
+  setTimeout(frame,180)
+}
+$('#pair').onsubmit=async e=>{
+  e.preventDefault()
+  try{key=await (await api('/pair',{'X-Pin':$('#pin').value},'POST')).text()
+    $('#pair').hidden=true;$('#view').hidden=false;$('#pin').value='';poll();frame()
+  }catch(err){$('#note').textContent=err.message==='429'?'尝试过多，请稍后再试':'配对失败，请检查网络和配对码'}
+}
+async function send(value){
+  if(!active||busy||(value.includes(",")&&(!img||Date.now()-lastFrame>3000)))return
+  busy=true
+  try{await api('/action',{'X-Gesture':value},'POST')}catch{lock(false);$('#note').textContent='输入失败，已锁定'}finally{busy=false}
+}
+$('#back').onclick=()=>send('back')
+function pos(e){
+  const r=c.getBoundingClientRect()
+  return [Math.min(c.width-1,Math.max(0,Math.floor((e.clientX-r.left)*c.width/r.width)))+(eye===1?640:0),
+    Math.min(479,Math.max(0,Math.floor((e.clientY-r.top)*480/r.height)))]
+}
+c.onpointerdown=e=>{if(!active||!e.isPrimary)return;c.setPointerCapture(e.pointerId);down=[...pos(e),Date.now()]}
+c.onpointercancel=()=>down=null
+c.onpointerup=e=>{
+  if(!down||!e.isPrimary)return
+  const [x,y,t]=down,[u,v]=pos(e);down=null
+  send([x,y,u,v,Math.hypot(x-u,y-v)<9?0:Math.min(1500,Math.max(120,Date.now()-t))].join(','))
+}
+document.onvisibilitychange=()=>lock(false)
+</script></html>

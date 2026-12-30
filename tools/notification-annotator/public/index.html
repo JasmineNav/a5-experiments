@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能眼镜的通知价值与介入时机评估</title>
+<style id="dynamic-font-styles"></style>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --ok: #059669;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 14px 20px;
+  }
+  .topbar {
+    max-width: 1480px;
+    margin: 0 auto 12px auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar-left {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .brand-title { font-size: 15.5px; font-weight: 700; margin-right: 4px; }
+  .pid-badge {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 8px;
+    background: #eef2ff;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+  }
+  .field-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .field-inline input, .field-inline select {
+    padding: 4px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 12.5px;
+    background: #ffffff;
+    color: var(--text);
+  }
+  .btn {
+    padding: 5px 11px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { background: #f8fafc; border-color: #94a3b8; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+  .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+  .progress-pill {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .admin-only { display: none !important; }
+  body.is-admin .admin-only { display: inline-flex !important; }
+  body.is-admin .admin-block { display: flex !important; }
+  .admin-block { display: none !important; }
+
+  .main-grid {
+    max-width: 1480px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(680px, 1.35fr) minmax(400px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 1160px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #1e293b;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .stage-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+  }
+  .card-anchor {
+    position: relative;
+    z-index: 2;
+    transition: all 0.2s ease;
+  }
+  .card-anchor.pos-top-center { margin-top: 22px; align-self: flex-start; }
+  .card-anchor.pos-center { align-self: center; }
+  .card-anchor.pos-top-right { margin-top: 22px; margin-left: auto; margin-right: 28px; align-self: flex-start; }
+
+  /* 等比微缩版透明 AR 通知框：332px 宽，内边距 15px 16px，R22px，1.5px 白色内描边，纯透明底+文字阴影 */
+  .ar-card {
+    width: 332px;
+    min-height: 118px;
+    padding: 15px 16px;
+    border-radius: 22px;
+    box-sizing: border-box;
+    border: 1.5px solid rgba(255, 255, 255, 0.96);
+    background: transparent;
+    display: flex;
+    align-items: flex-start;
+    font-family: "PICO Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .ar-card.with-text-glow {
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.42);
+  }
+  .ar-card.with-text-glow .ar-top,
+  .ar-card.with-text-glow .ar-body {
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.52);
+  }
+  .ar-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    overflow: hidden;
+    flex-shrink: 0;
+    margin-right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+  .ar-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ar-text-col { width: 256px; min-width: 0; display: flex; flex-direction: column; }
+  .ar-top {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: rgba(255, 255, 255, 0.88);
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .ar-body {
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 31px;
+    color: rgba(255, 255, 255, 1);
+    word-break: break-word;
+  }
+
+  .scene-toolbar {
+    margin-top: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .scene-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+
+  .context-box {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .context-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .context-line {
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.6;
+    margin-top: 3px;
+  }
+  .meta-tag {
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    color: #1e293b;
+    font-weight: 600;
+  }
+  .meta-tag.primary {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid #bfdbfe;
+  }
+
+  /* 封面页样式 */
+  .hidden { display: none !important; }
+  .cover-wrap {
+    max-width: 720px;
+    margin: 28px auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 30px 34px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  .cover-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .cover-intro {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: #1e293b;
+    margin-bottom: 20px;
+  }
+  .cover-intro ul {
+    margin: 8px 0 10px 20px;
+  }
+  .cover-intro li { margin-bottom: 3px; }
+  .cover-form-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cover-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .cover-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .cover-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .cover-hint {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .cover-error {
+    font-size: 13px;
+    color: #dc2626;
+    font-weight: 600;
+    min-height: 18px;
+  }
+  .cover-resume {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .btn-lg {
+    padding: 10px 22px;
+    font-size: 14.5px;
+    border-radius: 10px;
+  }
+
+  .form-section { margin-bottom: 11px; border: 1.5px solid transparent; border-radius: 10px; transition: border-color 0.15s ease, background-color 0.15s ease; }
+  .form-section.is-missing { border-color: #ef4444; background: #fef2f2; padding: 9px 10px; }
+  .form-title { font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .form-sub { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .scale-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .scale-btn {
+    padding: 7px 4px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    cursor: pointer;
+    touch-action: manipulation;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .scale-btn small { display: block; font-size: 11px; font-weight: 400; color: #64748b; margin-top: 2px; }
+  .scale-btn.selected { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+  .choice-list { display: flex; flex-direction: column; gap: 6px; }
+  .choice-btn {
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    text-align: left;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    touch-action: manipulation;
+    line-height: 1.42;
+  }
+  .choice-btn.selected { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); font-weight: 600; }
+  .reason-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .reason-btn {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    font-size: 12px;
+    color: #334155;
+    cursor: pointer;
+  }
+  .reason-btn.selected { background: #dbeafe; border-color: var(--primary); color: #1d4ed8; font-weight: 600; }
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+  }
+  .form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .status-msg { font-size: 12px; color: var(--ok); font-weight: 600; }
+  .status-msg.is-error { color: #dc2626; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 18px;
+    max-width: 760px;
+    width: 100%;
+    max-height: 88vh;
+    overflow: auto;
+  }
+  .modal-box img { max-width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid var(--border); }
+  .p-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+  .p-table th, .p-table td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+  .p-table th { background: #f8fafc; }
+</style>
+</head>
+<body>
+
+<!-- 评估封面页：填写真实姓名并点击开始评估后才领号 -->
+<div class="cover-wrap" id="coverView">
+  <h1 class="cover-title">智能眼镜的通知价值与介入时机评估</h1>
+  <div class="cover-intro">
+    <p>您好！感谢您参与本次智能眼镜通知评估。在接下来的评估界面中，您将依次看到<strong>日常情境的文字与画面</strong>，以及智能眼镜镜片上呈现的一条<strong>消息提示</strong>。</p>
+    <p style="margin-top:8px;">请您假想自己正佩戴智能眼镜处于画面所示情境中，结合当前所处环境与消息内容完成作答：</p>
+    <ul>
+      <li><strong>第 1 题（重要性）</strong>：结合消息与您的关系及错过后果，评估这条通知的重要程度。</li>
+      <li><strong>第 2 题（紧急性）</strong>：结合最晚需要获知的时间节点，评估这条通知的紧急程度。</li>
+      <li><strong>第 3 题（介入时机）</strong>：选择您希望智能眼镜呈现这条通知的理想时机。</li>
+      <li><strong>第 4 题（判断原因）</strong>：勾选影响您做出上述判断的主要原因（可多选），必要时可在第 5 题补充说明。</li>
+    </ul>
+    <p><strong>作答要求</strong>：共 35 道题（系统已为您均衡匹配各类通知与情境）。题目无对错之分，请根据真实感受独立作答；每题完成第 1—3 题后点击“保存并下一题”即可自动进入下一题。</p>
+  </div>
+
+  <div class="cover-resume hidden" id="coverResumeBox">
+    <div>
+      <strong id="resumeTitleText">检测到已有作答记录</strong>
+      <div class="cover-hint" id="resumeSubText">您可以继续完成剩余题目，或切换为新受试者重新领号。</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" id="resumeEvalBtn">继续评估</button>
+      <button class="btn" id="switchNewUserBtn">新受试者领号</button>
+    </div>
+  </div>
+
+  <div class="cover-form-box" id="coverFormBox">
+    <div>
+      <label class="cover-label" for="coverNameInput">受试者姓名 <span style="color:#dc2626;">*（必填）</span></label>
+      <input class="cover-input" id="coverNameInput" type="text" placeholder="请输入您的姓名" style="margin-top:6px;">
+    </div>
+    <div class="cover-hint">点击“开始评估”后，系统将自动为您分配专属受试者编号与随机评估序列。</div>
+    <div class="cover-error" id="coverError"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <button class="btn" id="coverAdminEnterBtn" style="font-size:12px; color:#64748b;">主试入口</button>
+      <button class="btn btn-primary btn-lg" id="startEvalBtn">开始评估</button>
+    </div>
+  </div>
+</div>
+
+<div id="appShell" class="hidden">
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="brand-title">智能眼镜的通知价值与介入时机评估</span>
+    <span class="pid-badge" id="pidBadge">未分配编号</span>
+    <label class="field-inline">
+      姓名
+      <input id="noteInput" type="text" placeholder="姓名（必填）" style="width:96px;">
+    </label>
+    <span class="progress-pill" id="progressPill">已标 0 / 35 · 第 1 题</span>
+  </div>
+  <div class="topbar-left">
+    <button class="btn" id="openGuideBtn">作答要求</button>
+    <!-- 主试调试控件（普通受试者界面自动隐藏） -->
+    <label class="field-inline admin-only">
+      切换编号
+      <input id="adminPidInput" type="text" style="width:70px;" placeholder="U001">
+      <button class="btn" id="adminSwitchPidBtn">确定</button>
+    </label>
+    <label class="field-inline admin-only">
+      题库范围
+      <select id="filterMode">
+        <option value="assigned">当前被试随机分卷（35 题）</option>
+        <option value="all">全部精选通知（70 条）</option>
+        <option value="cat:系统与设备状态通知">系统与设备状态通知（4 条）</option>
+        <option value="cat:交通与出行提醒">交通与出行提醒（6 条）</option>
+        <option value="cat:通话事件">通话事件（6 条）</option>
+        <option value="cat:日程提醒">日程提醒（7 条）</option>
+        <option value="cat:工作消息与邮件">工作消息与邮件（7 条）</option>
+        <option value="cat:文化与休闲更新">文化与休闲更新（9 条）</option>
+        <option value="cat:消费与生活服务">消费与生活服务（12 条）</option>
+        <option value="cat:聊天消息与短信">聊天消息与短信（19 条）</option>
+      </select>
+    </label>
+    <button class="btn admin-only" id="participantsBtn">已回收受试者</button>
+    <a class="btn admin-only" href="/api/export.csv" target="_blank" style="text-decoration:none;">导出 CSV</a>
+    <button class="btn" id="toggleAdminBtn" style="font-size:11.5px; color:#64748b;">主试视图</button>
+  </div>
+</div>
+
+<div class="main-grid">
+  <div class="panel">
+    <div class="context-box">
+      <div class="context-header">
+        <span class="meta-tag primary" id="sceneNameText">当前情境：--</span>
+        <span class="meta-tag" id="caseCategoryTag">通知类别</span>
+        <span class="meta-tag admin-only" id="caseIdTag">编号</span>
+      </div>
+      <div class="context-line"><strong>所处情境：</strong><span id="contextText">加载中...</span></div>
+      <div class="context-line"><strong>收到消息：</strong><span id="msgIntroText">加载中...</span></div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <img class="stage-bg" id="stageBg" src="" alt="场景背景">
+      <div class="card-anchor pos-top-center" id="cardAnchor">
+        <div class="ar-card with-text-glow" id="arCard">
+          <div class="ar-icon" id="arIcon"></div>
+          <div class="ar-text-col">
+            <div class="ar-top" id="arTop">来源与标题</div>
+            <div class="ar-body" id="arBody">消息正文内容</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主试工具条：手动切场景、改位置与字影（被试正式作答时隐藏） -->
+    <div class="scene-toolbar admin-block">
+      <div class="scene-chips" id="sceneChips"></div>
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <select id="posSelect" class="btn" style="padding:4px 8px; font-size:12px;">
+          <option value="pos-top-center">卡片位置：中上</option>
+          <option value="pos-center">卡片位置：正中</option>
+          <option value="pos-top-right">卡片位置：右上</option>
+        </select>
+        <label class="btn" style="font-size:12px; display:inline-flex; align-items:center; gap:4px;">
+          <input type="checkbox" id="glowToggle" checked> 文字阴影
+        </label>
+        <label class="btn" style="font-size:12px; cursor:pointer;">
+          上传背景
+          <input type="file" id="uploadSceneInput" accept=".png,.jpg,.jpeg,.webp" style="display:none;">
+        </label>
+        <button class="btn" id="rawBtn" style="font-size:12px;">查看原竞品图</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="form-section" id="secQ1">
+      <div class="form-title">1. 在当前情境下，这条通知对你有多重要？<div class="form-sub" style="margin-left:0; margin-top:2px;">请考虑通知与你的关系、是否需要处理，以及错过通知可能产生的后果。</div></div>
+      <div class="scale-row" id="impScale">
+        <button type="button" class="scale-btn" data-val="1">1<small>完全不重要</small></button>
+        <button type="button" class="scale-btn" data-val="2">2<small>不太重要</small></button>
+        <button type="button" class="scale-btn" data-val="3">3<small>一般重要</small></button>
+        <button type="button" class="scale-btn" data-val="4">4<small>比较重要</small></button>
+        <button type="button" class="scale-btn" data-val="5">5<small>非常重要</small></button>
+      </div>
+    </div>
+
+    <div class="form-section" id="secQ2">
+      <div class="form-title">2. 在当前情境下，这条通知有多紧急？<div class="form-sub" style="margin-left:0; margin-top:2px;">请考虑你最晚需要何时获知这条通知，以及延迟获知是否会产生影响。</div></div>
+      <div class="scale-row" id="urgScale">
+        <button type="button" class="scale-btn" data-val="1">1<small>不紧急，随时查看即可</small></button>
+        <button type="button" class="scale-btn" data-val="2">2<small>不太紧急，可等待较长时间</small></button>
+        <button type="button" class="scale-btn" data-val="3">3<small>一般紧急，可短暂等待</small></button>
+        <button type="button" class="scale-btn" data-val="4">4<small>比较紧急，需尽快获知</small></button>
+        <button type="button" class="scale-btn" data-val="5">5<small>非常紧急，需立即获知</small></button>
+      </div>
+    </div>
+
+    <div class="form-section" id="secQ3">
+      <div class="form-title">3. 在当前情境下，你希望智能眼镜何时呈现这条通知？</div>
+      <div class="choice-list" id="timingChoices">
+        <button type="button" class="choice-btn" data-val="A. 立即呈现，不等待当前活动结束">A. 立即呈现，不等待当前活动结束</button>
+        <button type="button" class="choice-btn" data-val="B. 短暂等待，在当前活动的阶段性停顿时呈现">B. 短暂等待，在当前活动的阶段性停顿时呈现</button>
+        <button type="button" class="choice-btn" data-val="C. 延迟呈现，等当前活动完全结束后再提醒">C. 延迟呈现，等当前活动完全结束后再提醒</button>
+        <button type="button" class="choice-btn" data-val="D. 不在眼镜上提醒，保留在手机端自行查看">D. 不在眼镜上提醒，保留在手机端自行查看</button>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-title">4. 影响你上述判断的主要原因是什么？（可多选）</div>
+      <div class="reason-grid" id="reasonGrid">
+        <button class="reason-btn" data-val="错过可能造成较大损失">错过可能造成较大损失</button>
+        <button class="reason-btn" data-val="需要我回复或采取行动">需要我回复或采取行动</button>
+        <button class="reason-btn" data-val="涉及关心的人或重要事务">涉及关心的人或重要事务</button>
+        <button class="reason-btn" data-val="具有时效性，需尽快知晓或处理">具有时效性，需尽快知晓或处理</button>
+        <button class="reason-btn" data-val="延迟查看无明显影响">延迟查看无明显影响</button>
+        <button class="reason-btn" data-val="当前活动不适合被打断">当前活动不适合被打断</button>
+        <button class="reason-btn" data-val="当前状态适合接收通知">当前状态适合接收通知</button>
+        <button class="reason-btn" data-val="与当前的任务安排无关">与当前的任务安排无关</button>
+        <button class="reason-btn" data-val="广告推送">广告推送</button>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-title">5. 其他原因或补充说明（选填）：</div>
+      <textarea id="commentInput" placeholder="如有其他考量或补充说明，请在此填写..."></textarea>
+    </div>
+
+    <div class="form-actions">
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" id="prevBtn">上一题</button>
+        <button type="button" class="btn hidden" id="jumpPendingBtn">跳至下一未答</button>
+        <button type="button" class="btn admin-only" id="skipBtn">跳过下一题</button>
+      </div>
+      <span class="status-msg" id="saveStatus"></span>
+      <button type="button" class="btn btn-primary" id="saveNextBtn">保存并下一题</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 全部完成提示弹窗（非阻塞原生 alert） -->
+<div class="modal-backdrop" id="finishModal">
+  <div class="modal-box" style="max-width:480px; text-align:center;">
+    <h3 style="font-size:18px; margin-bottom:10px; color:#059669;">全部评估已完成并保存</h3>
+    <p id="finishModalText" style="font-size:14px; line-height:1.7; color:#334155; margin-bottom:16px;"></p>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button type="button" class="btn" id="closeFinishBtn">留在此页查看</button>
+      <button type="button" class="btn btn-primary" id="doneFinishBtn">确认完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 作答要求说明弹窗 -->
+<div class="modal-backdrop" id="guideModal">
+  <div class="modal-box" style="max-width:600px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong>作答要求说明</strong>
+      <button class="btn" id="closeGuideBtn">关闭</button>
+    </div>
+    <div style="font-size:13.5px; line-height:1.75; color:#1e293b;">
+      <p>请结合每题上方展示的<strong>所处情境</strong>与<strong>智能眼镜消息提示</strong>，假想自己正处于当前画面中作答：</p>
+      <ul style="margin:8px 0 8px 20px;">
+        <li><strong>重要性</strong>：评估通知与您的相关性、是否需要处理及错过后果。</li>
+        <li><strong>紧急性</strong>：评估最晚需要获知的时间及延迟带来的影响。</li>
+        <li><strong>呈现时机</strong>：选择最符合您真实意愿的智能眼镜呈现时机。</li>
+        <li><strong>主要原因</strong>：勾选影响本次判断的依据（可多选）。</li>
+      </ul>
+      <p>共 35 题，每题需完成第 1—3 题后点击“保存并下一题”。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 原始竞品图弹窗 -->
+<div class="modal-backdrop" id="rawModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="rawModalTitle">原始竞品样例</strong>
+      <button class="btn" id="closeModalBtn">关闭</button>
+    </div>
+    <p id="rawModalMeta" style="font-size:12px; color:#475569; margin-top:6px;"></p>
+    <img id="rawModalImg" src="" alt="原始竞品截图">
+  </div>
+</div>
+
+<!-- 已回收受试者汇总弹窗 -->
+<div class="modal-backdrop" id="participantsModal">
+  <div class="modal-box" style="max-width:860px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <strong>已自动发号受试者及进度统计</strong>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <select id="assignModeSelect" class="btn" style="padding:4px 8px; font-size:12px;">
+          <option value="auto">新领号：自动平衡补卷</option>
+          <option value="A">新领号：仅发 A 卷</option>
+          <option value="B">新领号：仅发 B 卷</option>
+        </select>
+        <button class="btn" id="newParticipantBtn">模拟新领一位编号</button>
+        <button class="btn" id="closePModalBtn">关闭</button>
+      </div>
+    </div>
+    <div id="abBalanceSummary" style="margin:10px 0 4px 0; padding:8px 12px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0; font-size:12.5px; color:#334155;">加载统计中...</div>
+    <table class="p-table" id="participantsTable">
+      <thead><tr><th>编号</th><th>分卷</th><th>姓名或备注</th><th>已标条数</th><th>分配时间</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const BUILTIN_ICONS = {
+  feishu: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#ffffff"/><path d="M9 14l13 7 9-9-11 18-11-6V14z" fill="#00d6b9"/><path d="M22 21l9-9-4 14-5-5z" fill="#3370ff"/></svg>`,
+  wechat: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#07c160"/><ellipse cx="16.5" cy="18" rx="8.5" ry="7" fill="#fff"/><ellipse cx="25" cy="23.5" rx="7" ry="5.8" fill="#d8f8e5"/></svg>`,
+  phone: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#16a34a"/><path d="M13 12l4 2-1.5 3.5c1.5 2.6 3.9 5 6.5 6.5L25.5 22.5 28 26.5c-1.5 1.8-4 2.2-7 1-5-2-9-6-11-11-1.2-3-.8-5.5 3-4.5z" fill="#fff"/></svg>`,
+  sms: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0ea5e9"/><rect x="9" y="11" width="22" height="16" rx="4" fill="#fff"/><path d="M14 27l-2 4 5-4z" fill="#fff"/></svg>`,
+  calendar: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#ffffff"/><rect x="8" y="10" width="24" height="22" rx="4" fill="none" stroke="#ef4444" stroke-width="2.4"/><path d="M8 17h24" stroke="#ef4444" stroke-width="2.4"/><text x="20" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">18</text></svg>`,
+  system: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#475569"/><circle cx="20" cy="20" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M20 10v3M20 27v3M10 20h3M27 20h3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  message: `<svg viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#6366f1"/><rect x="9" y="11" width="22" height="16" rx="4" fill="#fff"/></svg>`
+};
+
+let allCases = [];
+let activeCases = [];
+let scenes = [];
+let iconMap = {};
+let annotations = new Map();
+let currentParticipant = { pid: 'U001', group: 'A', note: '' };
+let currentIndex = 0;
+let activeSceneId = '';
+let trialStartTime = Date.now();
+let isAdmin = false;
+
+const state = {
+  importance: null,
+  urgency: null,
+  timing_choice: null,
+  reasons: new Set()
+};
+
+// 确定性哈希与 Mulberry32 伪随机数生成器：确保同一受试者编号的题目抽样、顺序与场景配对刷新不变
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function makeRng(seedStr) {
+  let a = hashString(seedStr) || 1;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithRng(arr, rng) {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// 严格按业务大类分层均分为 A 卷（35 条）与 B 卷（35 条），并按 pid 确定性随机均衡分配 6 类场景
+function buildAssignedDeckForParticipant(pid, group) {
+  const byCat = new Map();
+  allCases.forEach((c, idx) => {
+    if (!byCat.has(c.category)) byCat.set(c.category, []);
+    byCat.get(c.category).push({ ...c, _origIndex: idx });
+  });
+
+  const groupPool = [];
+  let oddToggle = 0;
+  for (const [, arr] of byCat.entries()) {
+    const startOffset = arr.length % 2 === 1 ? (oddToggle++ % 2) : 0;
+    arr.forEach((item, idx) => {
+      const targetGroup = ((idx + startOffset) % 2 === 0) ? 'A' : 'B';
+      if (targetGroup === group) groupPool.push(item);
+    });
+  }
+
+  const rng = makeRng(`A5_ASSIGN_${pid}_${group}`);
+  const sceneIds = scenes.map((s) => s.id);
+  const sceneBag = [];
+  if (sceneIds.length) {
+    const shuffledSceneOrder = shuffleWithRng(sceneIds, rng);
+    for (let i = 0; i < groupPool.length; i++) {
+      sceneBag.push(shuffledSceneOrder[i % shuffledSceneOrder.length]);
+    }
+  }
+  const finalScenePairing = shuffleWithRng(sceneBag, rng);
+  const assignedItems = groupPool.map((item, idx) => ({
+    ...item,
+    assigned_scene: finalScenePairing[idx] || item.default_scene
+  }));
+  return shuffleWithRng(assignedItems, rng);
+}
+
+function buildFilteredCases() {
+  const mode = document.getElementById('filterMode').value;
+  if (!isAdmin || mode === 'assigned') {
+    activeCases = buildAssignedDeckForParticipant(currentParticipant.pid, currentParticipant.group);
+  } else if (mode === 'all') {
+    activeCases = allCases.map((c, idx) => ({ ...c, _origIndex: idx, assigned_scene: c.default_scene }));
+  } else if (mode.startsWith('cat:')) {
+    const catName = mode.slice(4);
+    activeCases = allCases
+      .map((c, idx) => ({ ...c, _origIndex: idx, assigned_scene: c.default_scene }))
+      .filter((c) => c.category === catName);
+  }
+
+  // 自动跳到第一道尚未作答的题目，方便断点续标
+  const pid = currentParticipant.pid;
+  const firstPending = activeCases.findIndex((c) => {
+    const sc = c.assigned_scene || (scenes[0] && scenes[0].id);
+    return !annotations.has(`${pid}::${c.case_id}::${sc}`);
+  });
+  currentIndex = firstPending >= 0 ? firstPending : 0;
+  renderCurrent();
+}
+
+function renderScenes() {
+  const chips = document.getElementById('sceneChips');
+  chips.innerHTML = '';
+  for (const s of scenes) {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (s.id === activeSceneId ? ' active' : '');
+    btn.textContent = s.name;
+    btn.onclick = () => {
+      activeSceneId = s.id;
+      applyScene();
+      loadFormFromSaved();
+    };
+    chips.appendChild(btn);
+  }
+}
+
+function applyScene() {
+  const sceneObj = scenes.find((s) => s.id === activeSceneId) || scenes[0];
+  if (!sceneObj) return;
+  activeSceneId = sceneObj.id;
+  document.getElementById('stageBg').src = sceneObj.url;
+  document.getElementById('sceneNameText').textContent = `当前情境：${sceneObj.name}`;
+  document.getElementById('contextText').textContent = sceneObj.context;
+  renderScenes();
+}
+
+function renderIcon(iconKey) {
+  const box = document.getElementById('arIcon');
+  const customUrl = iconMap[iconKey] || iconMap['default'];
+  if (customUrl) {
+    box.innerHTML = `<img src="${customUrl}" alt="${iconKey}">`;
+  } else {
+    box.innerHTML = BUILTIN_ICONS[iconKey] || BUILTIN_ICONS.message;
+  }
+}
+
+function loadFormFromSaved() {
+  const c = activeCases[currentIndex];
+  if (!c) return;
+  const key = `${currentParticipant.pid}::${c.case_id}::${activeSceneId}`;
+  const saved = annotations.get(key);
+
+  state.importance = saved ? saved.importance : null;
+  state.urgency = saved ? saved.urgency : null;
+  state.timing_choice = saved ? saved.timing_choice : null;
+  state.reasons = new Set(saved && Array.isArray(saved.reasons) ? saved.reasons : []);
+
+  document.getElementById('commentInput').value = saved ? (saved.comment || '') : '';
+  const statusEl = document.getElementById('saveStatus');
+  statusEl.classList.remove('is-error');
+  statusEl.textContent = saved ? '已加载已存记录' : '';
+  document.getElementById('secQ1').classList.remove('is-missing');
+  document.getElementById('secQ2').classList.remove('is-missing');
+  document.getElementById('secQ3').classList.remove('is-missing');
+  refreshFormButtons();
+}
+
+function refreshFormButtons() {
+  document.querySelectorAll('#impScale .scale-btn').forEach((b) => {
+    b.classList.toggle('selected', Number(b.dataset.val) === state.importance);
+  });
+  document.querySelectorAll('#urgScale .scale-btn').forEach((b) => {
+    b.classList.toggle('selected', Number(b.dataset.val) === state.urgency);
+  });
+  document.querySelectorAll('#timingChoices .choice-btn').forEach((b) => {
+    b.classList.toggle('selected', b.dataset.val === state.timing_choice);
+  });
+  document.querySelectorAll('#reasonGrid .reason-btn').forEach((b) => {
+    b.classList.toggle('selected', state.reasons.has(b.dataset.val));
+  });
+  if (state.importance) document.getElementById('secQ1').classList.remove('is-missing');
+  if (state.urgency) document.getElementById('secQ2').classList.remove('is-missing');
+  if (state.timing_choice) document.getElementById('secQ3').classList.remove('is-missing');
+  const statusEl = document.getElementById('saveStatus');
+  if (statusEl.classList.contains('is-error') && state.importance && state.urgency && state.timing_choice) {
+    statusEl.classList.remove('is-error');
+    statusEl.textContent = '';
+  }
+}
+
+function renderProgress() {
+  const pid = currentParticipant.pid;
+  let doneCount = 0;
+  let firstPendingIdx = -1;
+  activeCases.forEach((c, idx) => {
+    const prefix = `${pid}::${c.case_id}::`;
+    if ([...annotations.keys()].some((k) => k.startsWith(prefix))) {
+      doneCount++;
+    } else if (firstPendingIdx < 0) {
+      firstPendingIdx = idx;
+    }
+  });
+  const remain = Math.max(0, activeCases.length - doneCount);
+  document.getElementById('progressPill').textContent =
+    `已标 ${doneCount} / ${activeCases.length} · 第 ${activeCases.length ? currentIndex + 1 : 0} 题${remain > 0 ? `（还剩 ${remain} 题）` : '（已全部完成）'}`;
+  const jumpBtn = document.getElementById('jumpPendingBtn');
+  if (jumpBtn) {
+    if (firstPendingIdx >= 0 && firstPendingIdx !== currentIndex) {
+      jumpBtn.textContent = `跳至未答第 ${firstPendingIdx + 1} 题`;
+      jumpBtn.classList.remove('hidden');
+      jumpBtn.onclick = () => {
+        currentIndex = firstPendingIdx;
+        renderCurrent();
+      };
+    } else {
+      jumpBtn.classList.add('hidden');
+    }
+  }
+}
+
+function renderCurrent() {
+  renderProgress();
+  const c = activeCases[currentIndex];
+  if (!c) return;
+  trialStartTime = Date.now();
+
+  renderIcon(c.icon_key);
+  document.getElementById('arTop').textContent = c.top_text;
+  document.getElementById('arBody').textContent = c.body_text;
+  document.getElementById('caseCategoryTag').textContent = `类别：${c.category}`;
+  document.getElementById('caseIdTag').textContent = c.id;
+  document.getElementById('msgIntroText').textContent = c.msg_intro || `你收到了一条来自“${c.top_text}”的消息。`;
+
+  activeSceneId = c.assigned_scene || (scenes[0] && scenes[0].id) || '';
+  applyScene();
+  loadFormFromSaved();
+}
+
+function showCoverView() {
+  document.getElementById('coverView').classList.remove('hidden');
+  document.getElementById('appShell').classList.add('hidden');
+}
+
+function showAppView() {
+  document.getElementById('coverView').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+}
+
+async function registerOrRestoreParticipant(explicitPid, forceNew = false, explicitNote = '') {
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlPid = explicitPid || urlParams.get('pid') || '';
+  const storedPid = forceNew ? '' : (localStorage.getItem('a5_annotator_pid') || '');
+  const candidatePid = forceNew ? '' : (urlPid || storedPid);
+  const noteVal = (explicitNote || document.getElementById('noteInput').value || '').trim();
+
+  const res = await fetch('/api/session/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pid: candidatePid, note: noteVal, forceNew })
+  });
+  const d = await res.json();
+  if (!d.ok || !d.participant) return null;
+
+  applyParticipantToUi(d.participant, noteVal);
+  return d;
+}
+
+function applyParticipantToUi(participant, noteFallback = '') {
+  currentParticipant = participant;
+  if (currentParticipant.pid && /^U\d{3,}$/i.test(currentParticipant.pid)) {
+    localStorage.setItem('a5_annotator_pid', currentParticipant.pid);
+    const newUrl = new URL(window.location.href);
+    newUrl.searchParams.set('pid', currentParticipant.pid);
+    window.history.replaceState({}, '', newUrl.toString());
+  }
+  document.getElementById('pidBadge').textContent =
+    `编号：${currentParticipant.pid}（${currentParticipant.group} 卷）`;
+  document.getElementById('adminPidInput').value = currentParticipant.pid;
+  document.getElementById('noteInput').value = currentParticipant.note || noteFallback || '';
+}
+
+async function loadAdminPreviewParticipant(targetPid = '') {
+  const urlParams = new URLSearchParams(window.location.search);
+  const wantedPid = (targetPid || urlParams.get('pid') || localStorage.getItem('a5_annotator_pid') || '').trim().toUpperCase();
+  try {
+    const res = await fetch('/api/participants');
+    const d = await res.json();
+    const list = d.participants || [];
+    const found = (wantedPid && list.find((p) => p.pid.toUpperCase() === wantedPid)) || list[0];
+    if (found) {
+      applyParticipantToUi(found);
+      return;
+    }
+  } catch {
+    // 忽略异常并使用只读预览占位
+  }
+  currentParticipant = { pid: 'U001', group: 'A', note: '主试预览' };
+  document.getElementById('pidBadge').textContent = '主试预览模式（暂无受试者）';
+  document.getElementById('noteInput').value = '主试预览';
+}
+
+async function fetchAnnotations() {
+  const r = await fetch(`/api/annotations?pid=${encodeURIComponent(currentParticipant.pid)}`);
+  const d = await r.json();
+  annotations = new Map();
+  for (const rec of d.records || []) {
+    annotations.set(`${rec.pid}::${rec.case_id}::${rec.scene_id}`, rec);
+  }
+  renderProgress();
+  loadFormFromSaved();
+}
+
+function injectFonts(fonts) {
+  const styleEl = document.getElementById('dynamic-font-styles');
+  if (!fonts.length) return;
+  const hasMedium = fonts.some((f) => /medium/i.test(f));
+  const rules = [];
+  for (const f of fonts) {
+    const url = `/assets/fonts/${encodeURIComponent(f)}`;
+    if (/bold/i.test(f)) {
+      rules.push(`@font-face { font-family: "PICO Sans SC"; src: url("${url}"); font-weight: 700; font-style: normal; }`);
+    } else if (/medium/i.test(f)) {
+      rules.push(`@font-face { font-family: "PICO Sans SC"; src: url("${url}"); font-weight: 500; font-style: normal; }`);
+    } else {
+      rules.push(`@font-face { font-family: "PICO Sans SC"; src: url("${url}"); font-weight: 400; font-style: normal; }`);
+      if (!hasMedium) {
+        rules.push(`@font-face { font-family: "PICO Sans SC"; src: url("${url}"); font-weight: 500; font-style: normal; }`);
+      }
+    }
+  }
+  styleEl.textContent = rules.join('\n');
+}
+
+function setAdminMode(flag) {
+  isAdmin = Boolean(flag);
+  document.body.classList.toggle('is-admin', isAdmin);
+  document.getElementById('toggleAdminBtn').textContent = isAdmin ? '退出主试视图' : '主试视图';
+}
+
+async function refreshCoverResumeState() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const existingPid = urlParams.get('pid') || localStorage.getItem('a5_annotator_pid') || '';
+  const resumeBox = document.getElementById('coverResumeBox');
+  if (!existingPid) {
+    resumeBox.classList.add('hidden');
+    return;
+  }
+  try {
+    const res = await fetch('/api/participants');
+    const d = await res.json();
+    const rec = (d.participants || []).find((p) => p.pid.toUpperCase() === existingPid.toUpperCase());
+    if (rec) {
+      document.getElementById('resumeTitleText').textContent =
+        `欢迎回来：编号 ${rec.pid}（${rec.note || '未填姓名'}，已标 ${rec.annotated_count} / 35 题）`;
+      document.getElementById('coverNameInput').value = rec.note || '';
+      resumeBox.classList.remove('hidden');
+      return rec;
+    } else {
+      localStorage.removeItem('a5_annotator_pid');
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('pid');
+      window.history.replaceState({}, '', cleanUrl.toString());
+      resumeBox.classList.add('hidden');
+    }
+  } catch {
+    resumeBox.classList.add('hidden');
+  }
+  return null;
+}
+
+async function init() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const adminFlag = urlParams.get('admin') === '1';
+  setAdminMode(adminFlag);
+
+  const res = await fetch('/api/config');
+  const cfg = await res.json();
+  allCases = cfg.cases || [];
+  scenes = cfg.scenes || [];
+  iconMap = cfg.iconMap || {};
+  injectFonts(cfg.fonts || []);
+
+  if (adminFlag) {
+    showAppView();
+    await loadAdminPreviewParticipant();
+    await fetchAnnotations();
+    buildFilteredCases();
+  } else {
+    showCoverView();
+    const resumeRec = await refreshCoverResumeState();
+    const autoResume = urlParams.get('resume') === '1';
+    const urlPid = (urlParams.get('pid') || '').trim();
+    if (autoResume && urlPid && resumeRec) {
+      await handleEnterFromCover(resumeRec.pid);
+    }
+  }
+}
+
+let isSubmittingStart = false;
+
+async function handleEnterFromCover(existingPidOverride = '') {
+  if (isSubmittingStart) return;
+  const nameVal = document.getElementById('coverNameInput').value.trim();
+  const errEl = document.getElementById('coverError');
+  if (!nameVal) {
+    errEl.textContent = existingPidOverride ? '请确认您的姓名后继续评估。' : '请填写您的姓名后再开始评估。';
+    document.getElementById('coverNameInput').focus();
+    return;
+  }
+  errEl.textContent = '';
+  isSubmittingStart = true;
+  const startBtn = document.getElementById('startEvalBtn');
+  const resumeBtn = document.getElementById('resumeEvalBtn');
+  const origStartText = startBtn.textContent;
+  const origResumeText = resumeBtn.textContent;
+  startBtn.disabled = true;
+  resumeBtn.disabled = true;
+  startBtn.textContent = '正在进入...';
+  resumeBtn.textContent = '正在进入...';
+
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const existingPid = existingPidOverride || urlParams.get('pid') || localStorage.getItem('a5_annotator_pid') || '';
+    const reg = await registerOrRestoreParticipant(existingPid, false, nameVal);
+    showAppView();
+    await fetchAnnotations();
+    buildFilteredCases();
+    if (reg && reg.resumedByName && annotations.size > 0) {
+      document.getElementById('saveStatus').textContent = `已自动找回 ${currentParticipant.pid}（已标 ${annotations.size} 题）`;
+    }
+  } catch (err) {
+    errEl.textContent = '网络响应异常，请稍后再试。';
+  } finally {
+    isSubmittingStart = false;
+    startBtn.disabled = false;
+    resumeBtn.disabled = false;
+    startBtn.textContent = origStartText;
+    resumeBtn.textContent = origResumeText;
+  }
+}
+
+document.getElementById('startEvalBtn').onclick = () => handleEnterFromCover('');
+document.getElementById('resumeEvalBtn').onclick = () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const existingPid = urlParams.get('pid') || localStorage.getItem('a5_annotator_pid') || '';
+  return handleEnterFromCover(existingPid);
+};
+
+document.getElementById('switchNewUserBtn').onclick = () => {
+  localStorage.removeItem('a5_annotator_pid');
+  const newUrl = new URL(window.location.href);
+  newUrl.searchParams.delete('pid');
+  window.history.replaceState({}, '', newUrl.toString());
+  document.getElementById('coverNameInput').value = '';
+  document.getElementById('coverResumeBox').classList.add('hidden');
+  document.getElementById('coverNameInput').focus();
+};
+
+document.getElementById('coverAdminEnterBtn').onclick = async () => {
+  setAdminMode(true);
+  showAppView();
+  await loadAdminPreviewParticipant();
+  await fetchAnnotations();
+  buildFilteredCases();
+};
+
+document.getElementById('openGuideBtn').onclick = () => {
+  document.getElementById('guideModal').classList.add('open');
+};
+document.getElementById('closeGuideBtn').onclick = () => {
+  document.getElementById('guideModal').classList.remove('open');
+};
+
+document.getElementById('toggleAdminBtn').onclick = () => {
+  setAdminMode(!isAdmin);
+  buildFilteredCases();
+};
+
+document.getElementById('adminSwitchPidBtn').onclick = async () => {
+  const targetPid = document.getElementById('adminPidInput').value.trim();
+  if (!targetPid) return;
+  await loadAdminPreviewParticipant(targetPid);
+  await fetchAnnotations();
+  buildFilteredCases();
+};
+
+document.getElementById('noteInput').onchange = async () => {
+  await registerOrRestoreParticipant(currentParticipant.pid, false);
+};
+
+document.getElementById('impScale').onclick = (e) => {
+  const btn = e.target.closest('.scale-btn');
+  if (!btn) return;
+  state.importance = Number(btn.dataset.val);
+  refreshFormButtons();
+};
+document.getElementById('urgScale').onclick = (e) => {
+  const btn = e.target.closest('.scale-btn');
+  if (!btn) return;
+  state.urgency = Number(btn.dataset.val);
+  refreshFormButtons();
+};
+document.getElementById('timingChoices').onclick = (e) => {
+  const btn = e.target.closest('.choice-btn');
+  if (!btn) return;
+  state.timing_choice = btn.dataset.val;
+  refreshFormButtons();
+};
+document.getElementById('reasonGrid').onclick = (e) => {
+  const btn = e.target.closest('.reason-btn');
+  if (!btn) return;
+  const v = btn.dataset.val;
+  if (state.reasons.has(v)) state.reasons.delete(v);
+  else state.reasons.add(v);
+  refreshFormButtons();
+};
+
+document.getElementById('posSelect').onchange = (e) => {
+  document.getElementById('cardAnchor').className = 'card-anchor ' + e.target.value;
+};
+document.getElementById('glowToggle').onchange = (e) => {
+  document.getElementById('arCard').classList.toggle('with-text-glow', e.target.checked);
+};
+document.getElementById('filterMode').onchange = buildFilteredCases;
+
+document.getElementById('prevBtn').onclick = () => {
+  if (currentIndex > 0) {
+    currentIndex--;
+    renderCurrent();
+  }
+};
+document.getElementById('skipBtn').onclick = () => {
+  if (currentIndex < activeCases.length - 1) {
+    currentIndex++;
+    renderCurrent();
+  }
+};
+
+document.getElementById('saveNextBtn').onclick = async () => {
+  const c = activeCases[currentIndex];
+  if (!c) return;
+  const nameVal = document.getElementById('noteInput').value.trim();
+  const statusEl = document.getElementById('saveStatus');
+  if (!nameVal) {
+    statusEl.classList.add('is-error');
+    statusEl.textContent = '请先在顶部填写姓名后再保存。';
+    document.getElementById('noteInput').focus();
+    return;
+  }
+  const missingNums = [];
+  let firstMissingSec = null;
+  const qChecks = [
+    [1, state.importance, document.getElementById('secQ1')],
+    [2, state.urgency, document.getElementById('secQ2')],
+    [3, state.timing_choice, document.getElementById('secQ3')]
+  ];
+  for (const [num, val, sec] of qChecks) {
+    const miss = !val;
+    sec.classList.toggle('is-missing', miss);
+    if (miss) {
+      missingNums.push(num);
+      if (!firstMissingSec) firstMissingSec = sec;
+    }
+  }
+  if (missingNums.length > 0) {
+    statusEl.classList.add('is-error');
+    statusEl.textContent = `请先完成第 ${missingNums.join('、')} 题后再保存`;
+    if (firstMissingSec) firstMissingSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  statusEl.classList.remove('is-error');
+  const sceneObj = scenes.find((s) => s.id === activeSceneId) || { id: activeSceneId, name: activeSceneId };
+  const payload = {
+    pid: currentParticipant.pid,
+    group: currentParticipant.group,
+    participant_note: document.getElementById('noteInput').value.trim(),
+    case_id: c.case_id,
+    excel_id: c.id,
+    category: c.category,
+    top_text: c.top_text,
+    body_text: c.body_text,
+    scene_id: sceneObj.id,
+    scene_name: sceneObj.name,
+    importance: state.importance,
+    urgency: state.urgency,
+    timing_choice: state.timing_choice,
+    reasons: [...state.reasons],
+    comment: document.getElementById('commentInput').value.trim(),
+    duration_ms: Date.now() - trialStartTime
+  };
+  const saveBtn = document.getElementById('saveNextBtn');
+  if (saveBtn.disabled) return;
+  saveBtn.disabled = true;
+  const origSaveText = saveBtn.textContent;
+  saveBtn.textContent = '保存中...';
+  try {
+    const r = await fetch('/api/annotations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      alert('保存失败，请检查网络连接后重试当前题目。');
+      return;
+    }
+    annotations.set(`${currentParticipant.pid}::${c.case_id}::${sceneObj.id}`, d.record);
+    const isCaseSaved = (item) => {
+      const prefix = `${currentParticipant.pid}::${item.case_id}::`;
+      return [...annotations.keys()].some((k) => k.startsWith(prefix));
+    };
+    const nextAfter = activeCases.findIndex((item, idx) => idx > currentIndex && !isCaseSaved(item));
+    if (nextAfter >= 0) {
+      currentIndex = nextAfter;
+      renderCurrent();
+      document.getElementById('saveStatus').textContent = '已保存';
+      return;
+    }
+    const firstMissing = activeCases.findIndex((item) => !isCaseSaved(item));
+    if (firstMissing >= 0) {
+      currentIndex = firstMissing;
+      renderCurrent();
+      document.getElementById('saveStatus').textContent = `已保存，前方仍有漏题，已为您跳至第 ${firstMissing + 1} 题补填`;
+      return;
+    }
+    renderProgress();
+    const okEl = document.getElementById('saveStatus');
+    okEl.classList.remove('is-error');
+    okEl.textContent = '全部已保存';
+    document.getElementById('finishModalText').textContent =
+      `感谢您的配合！编号 ${currentParticipant.pid}（${currentParticipant.note || '受试者'}，${currentParticipant.group} 卷）的全部 ${activeCases.length} 题已完成并保存，现在可以直接关闭页面。`;
+    document.getElementById('finishModal').classList.add('open');
+  } catch {
+    const errEl = document.getElementById('saveStatus');
+    errEl.classList.add('is-error');
+    errEl.textContent = '网络异常未能保存，请重新点击保存。';
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = origSaveText;
+  }
+};
+
+document.getElementById('closeFinishBtn').onclick = () => {
+  document.getElementById('finishModal').classList.remove('open');
+};
+document.getElementById('doneFinishBtn').onclick = () => {
+  document.getElementById('finishModal').classList.remove('open');
+  window.close();
+};
+
+document.getElementById('uploadSceneInput').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const res = await fetch('/api/upload-scene', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, dataUrl: reader.result })
+    });
+    const d = await res.json();
+    if (d.ok) {
+      const cfg = await (await fetch('/api/config')).json();
+      scenes = cfg.scenes || [];
+      activeSceneId = d.file.replace(/\.[^.]+$/, '');
+      applyScene();
+    }
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById('rawBtn').onclick = () => {
+  const c = activeCases[currentIndex];
+  if (!c) return;
+  document.getElementById('rawModalTitle').textContent = `${c.id} · ${c.brand}（${c.category}）`;
+  const imgEl = document.getElementById('rawModalImg');
+  if (c.raw_image) {
+    document.getElementById('rawModalMeta').textContent = `原标题：${c.top_text} ｜ 正文：${c.body_text}`;
+    imgEl.src = `/raw-image?index=${c._origIndex}`;
+    imgEl.style.display = 'block';
+  } else {
+    document.getElementById('rawModalMeta').textContent = `原标题：${c.top_text} ｜ 正文：${c.body_text}（本条为新增或组合图拆分整理样例，无单独原图）`;
+    imgEl.style.display = 'none';
+  }
+  document.getElementById('rawModal').classList.add('open');
+};
+document.getElementById('closeModalBtn').onclick = () => {
+  document.getElementById('rawModal').classList.remove('open');
+};
+
+async function refreshParticipantsModal() {
+  const res = await fetch('/api/participants');
+  const d = await res.json();
+  const list = d.participants || [];
+  if (d.assignMode) {
+    document.getElementById('assignModeSelect').value = d.assignMode;
+  }
+
+  let aUsers = 0, aFull = 0, aAnns = 0;
+  let bUsers = 0, bFull = 0, bAnns = 0;
+  for (const p of list) {
+    const cnt = Number(p.annotated_count || 0);
+    if (p.group === 'B') {
+      bUsers++;
+      bAnns += cnt;
+      if (cnt >= 30) bFull++;
+    } else {
+      aUsers++;
+      aAnns += cnt;
+      if (cnt >= 30) aFull++;
+    }
+  }
+  document.getElementById('abBalanceSummary').textContent =
+    `A 卷：${aUsers} 人（接近/已完成 ${aFull} 人，累计 ${aAnns} 题） ｜ B 卷：${bUsers} 人（接近/已完成 ${bFull} 人，累计 ${bAnns} 题）`;
+
+  const tbody = document.querySelector('#participantsTable tbody');
+  tbody.innerHTML = '';
+  for (const p of list) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><b>${p.pid}</b></td><td>${p.group} 卷</td><td>${p.note || '-'}</td><td>${p.annotated_count}</td><td>${(p.created_at || '').slice(0, 19).replace('T', ' ')}</td>`;
+    const actionTd = document.createElement('td');
+    actionTd.style.display = 'flex';
+    actionTd.style.gap = '6px';
+
+    const viewBtn = document.createElement('button');
+    viewBtn.className = 'btn';
+    viewBtn.style.padding = '2px 8px';
+    viewBtn.style.fontSize = '11.5px';
+    viewBtn.textContent = '查看';
+    viewBtn.onclick = async () => {
+      applyParticipantToUi(p);
+      await fetchAnnotations();
+      buildFilteredCases();
+      document.getElementById('participantsModal').classList.remove('open');
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn';
+    delBtn.style.padding = '2px 8px';
+    delBtn.style.fontSize = '11.5px';
+    delBtn.style.color = '#dc2626';
+    delBtn.style.borderColor = '#fecaca';
+    delBtn.textContent = p.annotated_count === 0 ? '删除空号' : '删除';
+    delBtn.onclick = async () => {
+      const hasData = p.annotated_count > 0;
+      const msg = hasData
+        ? `警告：编号 ${p.pid}（${p.note || '无姓名'}）已有 ${p.annotated_count} 条作答数据！\n删除后不可恢复，确认要连同数据一并删除吗？`
+        : `确认删除空号 ${p.pid}（${p.note || '无姓名'}）？`;
+      if (!confirm(msg)) return;
+      delBtn.disabled = true;
+      const dr = await fetch('/api/participants/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pid: p.pid, deleteAnnotations: hasData })
+      });
+      const dd = await dr.json();
+      if (!dd.ok) {
+        alert(dd.error || '删除失败');
+        delBtn.disabled = false;
+        return;
+      }
+      if (currentParticipant.pid === p.pid) {
+        localStorage.removeItem('a5_annotator_pid');
+      }
+      await refreshParticipantsModal();
+    };
+
+    actionTd.appendChild(viewBtn);
+    actionTd.appendChild(delBtn);
+    tr.appendChild(actionTd);
+    tbody.appendChild(tr);
+  }
+}
+
+document.getElementById('assignModeSelect').onchange = async (e) => {
+  await fetch('/api/assign-mode', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: e.target.value })
+  });
+};
+
+document.getElementById('participantsBtn').onclick = async () => {
+  await refreshParticipantsModal();
+  document.getElementById('participantsModal').classList.add('open');
+};
+document.getElementById('closePModalBtn').onclick = () => {
+  document.getElementById('participantsModal').classList.remove('open');
+};
+document.getElementById('newParticipantBtn').onclick = async () => {
+  await registerOrRestoreParticipant('', true);
+  await fetchAnnotations();
+  buildFilteredCases();
+  await refreshParticipantsModal();
+};
+
+init();
+</script>
+</body>
+</html>
