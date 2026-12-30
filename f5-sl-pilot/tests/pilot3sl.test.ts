@@ -22,7 +22,17 @@ function fakeClock() { const c = { t: 5_000, wall: () => 1_763_190_000_000 + c.t
 async function fixture(clock = fakeClock()) {
   const dir = await mkdtemp(join(tmpdir(), 'a5-pilot3sl-'));
   const path = join(dir, 'p.sqlite');
-  return { dir, path, clock, store: new Pilot3SlStore(path, content, clock), async cleanup() { await rm(dir, { recursive: true, force: true }); } };
+  const f = {
+    dir,
+    path,
+    clock,
+    store: new Pilot3SlStore(path, content, clock),
+    async cleanup() {
+      await f.store.close().catch(() => {});
+      await rm(dir, { recursive: true, force: true });
+    },
+  };
+  return f;
 }
 type F = Awaited<ReturnType<typeof fixture>>;
 let seq = 0;
