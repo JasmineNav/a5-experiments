@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>随行终端 · A5 动态低负荷</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="topbar-inner narrow">
+          <div class="brand" id="mobile-brand">观展寻访实验</div>
+          <div class="topbar-meta" id="mobile-top-meta"></div>
+        </div>
+        <progress class="progress-bar" id="mobile-progress" max="100" value="0"></progress>
+      </header>
+
+      <main class="container narrow">
+        <div id="mobile-alert" class="banner danger hidden"></div>
+        <div id="mobile-conn-warn" class="banner warn hidden">
+          与主控台连接暂时中断，正在自动重连…（已保存记录不会丢失，请稍候）
+        </div>
+
+        <!-- 等待会话 -->
+        <section class="card hidden" id="m-empty">
+          <h2 class="card-title">等待主控台创建实验会话</h2>
+          <p class="card-subtitle">请在走廊中部的笔记本电脑主控台（/admin）选择被试编号并创建会话，手机端会自动连接进入。</p>
+        </section>
+
+        <!-- 纯净被试视图：实验说明 INTRO -->
+        <section class="card hidden" id="m-intro">
+          <div class="kicker" id="intro-subtitle"></div>
+          <h1 class="card-title" id="intro-title"></h1>
+          <p class="muted" id="intro-summary"></p>
+          <ol class="rules-list" id="intro-rules"></ol>
+          <div class="divider"></div>
+          <button type="button" class="btn primary lg" id="btn-intro-start">我已理解，开始练习</button>
+        </section>
+
+        <!-- 纯净被试视图：前置情境 + 寻访卡 TRIAL_CONTEXT -->
+        <section class="card hidden" id="m-context">
+          <div class="card-head">
+            <div>
+              <div class="kicker" id="ctx-kicker">本轮生活情境</div>
+              <h2 class="card-title" id="ctx-direction-title">准备出发</h2>
+            </div>
+            <span class="chip accent" id="ctx-trial-pill">—</span>
+          </div>
+          <p id="ctx-text"></p>
+
+          <div class="search-card">
+            <div class="kicker">本轮展品寻访卡（请记住以下两项）</div>
+            <div class="search-pair">
+              <div>
+                <div class="muted">画作核心特征</div>
+                <div class="search-feature" id="ctx-feature">—</div>
+              </div>
+              <div class="search-number-placard">
+                <div class="pl-label">藏品编号</div>
+                <div class="pl-val" id="ctx-number">No. -</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div id="ctx-device-warn" class="banner warn hidden"></div>
+          <button type="button" class="btn primary lg" id="btn-depart">已记住，开始出发</button>
+        </section>
+
+        <!-- 主试随行操控视图（行走阶段自动切换，绝不向被试展示） -->
+        <section class="hidden" id="m-experimenter">
+          <div class="exp-banner">
+            <div class="card-head">
+              <div>
+                <div class="kicker">主试随行操控视图（请勿向被试展示）</div>
+                <h2 class="card-title" id="exp-title">行走监控中</h2>
+              </div>
+              <span class="chip accent" id="exp-phase-pill">—</span>
+            </div>
+            <div class="exp-grid">
+              <div class="exp-kv">
+                <div class="exp-kv-k">本轮路线与展品</div>
+                <div class="exp-kv-v" id="exp-route">—</div>
+              </div>
+              <div class="exp-kv">
+                <div class="exp-kv-k">条件与介入策略</div>
+                <div class="exp-kv-v" id="exp-cond">—</div>
+              </div>
+              <div class="exp-kv">
+                <div class="exp-kv-k">本轮通知素材</div>
+                <div class="exp-kv-v" id="exp-stim">—</div>
+              </div>
+              <div class="exp-kv">
+                <div class="exp-kv-k">眼镜回执状态</div>
+                <div class="exp-kv-v" id="exp-glasses">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div id="exp-stage1-box">
+              <div class="kicker">第一阶段：边走边保持记忆（起点 → B 点展台 · 全自动计时）</div>
+              <div id="exp-et0-countdown" class="countdown-box hidden">
+                <div>
+                  <div class="kicker" id="exp-et0-label">ET0 出发后自动弹出倒计时</div>
+                  <div class="countdown-num" id="exp-et0-sec">4.0 s</div>
+                </div>
+                <button type="button" class="btn danger sm" id="btn-cancel-et0">取消本次自动弹出</button>
+              </div>
+              <div id="exp-et0-cancelled-box" class="banner warn hidden">
+                <div>已取消本轮 ET0 自动弹出。若被试已开始平稳步行，可手动补发。</div>
+                <div class="btn-row">
+                  <button type="button" class="btn sm primary" id="btn-manual-et0">手动补发 ET0</button>
+                </div>
+              </div>
+              <div id="exp-s1-status" class="banner">出发后程序已自动计时，无需手动操作，专注跟走即可。</div>
+            </div>
+
+            <div id="exp-exhibit-box" class="hidden">
+              <div class="banner accent">被试已展开 B 点平板展台，正在进行选画与选编号… 提交后将自动进入第二阶段。</div>
+            </div>
+
+            <div id="exp-stage2-box" class="hidden">
+              <div class="kicker">第二阶段：已完成展台核对，自然步行前往终点</div>
+              <div id="exp-et2-countdown" class="countdown-box hidden">
+                <div>
+                  <div class="kicker">ET2 自动触发倒计时（提交后固定延时）</div>
+                  <div class="countdown-num" id="exp-et2-sec">3.0 s</div>
+                </div>
+                <button type="button" class="btn danger sm" id="btn-cancel-et2">取消本次自动弹出</button>
+              </div>
+              <div id="exp-et2-cancelled-box" class="banner warn hidden">
+                <div>已取消本轮 ET2 自动弹出。若被试已恢复平稳直行，可选择手动补发或直接走到终点。</div>
+                <div class="btn-row">
+                  <button type="button" class="btn sm primary" id="btn-manual-et2">手动补发 ET2</button>
+                </div>
+              </div>
+              <div id="exp-s2-msg-status" class="banner hidden"></div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="kicker">步态与行为实时标记（可随时点选记录时间戳）</div>
+            <div class="behavior-grid">
+              <button type="button" class="behavior-btn" data-marker="slowdown" id="btn-bm-slowdown">明显减速 (0)</button>
+              <button type="button" class="behavior-btn" data-marker="stop" id="btn-bm-stop">停步阅读 (0)</button>
+              <button type="button" class="behavior-btn" data-marker="drift" id="btn-bm-drift">步态偏航 (0)</button>
+            </div>
+
+            <div class="divider"></div>
+            <button type="button" class="btn primary lg hidden" id="btn-arrival-end">
+              已到达终点 → 切换纯净被试评价页
+            </button>
+          </div>
+        </section>
+
+        <!-- 纯净被试视图：评价第一部分（服务端防剧透锁定） -->
+        <section class="card hidden" id="m-eval1">
+          <div class="card-head">
+            <div>
+              <div class="kicker">本轮评价 · 第一部分（提交后锁定）</div>
+              <h2 class="card-title">请根据刚才的行走体验作答</h2>
+            </div>
+            <span class="chip" id="eval1-trial-pill">—</span>
+          </div>
+
+          <div id="eval1-card-wait" class="banner warn hidden">
+            <div>眼镜上的通知目前仍在显示中，请先按手中 Y 键关闭或等待其自动结束后再开始填写问卷。</div>
+            <div class="btn-row">
+              <button type="button" class="btn sm" id="btn-eval1-recheck">刷新眼镜状态</button>
+            </div>
+          </div>
+
+          <div id="eval1-form">
+            <div class="q-block">
+              <p class="q-title" id="q1-title"></p>
+              <div class="option-list" id="q1-options"></div>
+            </div>
+            <div class="q-block">
+              <p class="q-title" id="q2-title"></p>
+              <div class="option-list" id="q2-options"></div>
+            </div>
+            <div class="q-block hidden" id="q2-1-block">
+              <p class="q-title" id="q2-1-title"></p>
+              <div class="option-list" id="q2-1-options"></div>
+            </div>
+            <div class="divider"></div>
+            <button type="button" class="btn primary lg" id="btn-submit-eval1" disabled>锁定第一部分并继续</button>
+          </div>
+        </section>
+
+        <!-- 纯净被试视图：评价第二部分（揭晓通知 + Q3/Q4） -->
+        <section class="card hidden" id="m-eval2">
+          <div class="card-head">
+            <div>
+              <div class="kicker">本轮评价 · 第二部分（通知与处理方式揭晓）</div>
+              <h2 class="card-title">请评价本次通知处理方式</h2>
+            </div>
+            <span class="chip ok">第一部分已锁定</span>
+          </div>
+
+          <div class="reveal-box">
+            <img class="reveal-card-img" id="reveal-img" src="" alt="本轮通知卡片" />
+            <div id="reveal-text" class="muted"></div>
+            <div class="banner accent" id="reveal-strategy"></div>
+          </div>
+
+          <div class="q-block">
+            <p class="q-title" id="q3-title"></p>
+            <div class="option-list" id="q3-options"></div>
+          </div>
+          <div class="q-block">
+            <p class="q-title" id="q4-title"></p>
+            <div class="option-list" id="q4-options"></div>
+          </div>
+          <div class="divider"></div>
+          <button type="button" class="btn primary lg" id="btn-submit-eval2" disabled>提交并进入下一轮</button>
+        </section>
+
+        <!-- 纯净被试视图：基于 NASA-TLX 六维度改编量表 -->
+        <section class="card hidden" id="m-tlx">
+          <div class="kicker">全部 9 轮正式寻访已完成</div>
+          <h2 class="card-title" id="tlx-title">基于 NASA-TLX 六维度改编的五级主观负荷量表</h2>
+          <p class="card-subtitle">请回顾刚才整组动态低负荷观展寻访任务的整体感受，对以下 6 个维度分别评分。</p>
+          <div id="tlx-items"></div>
+          <div class="divider"></div>
+          <button type="button" class="btn primary lg" id="btn-submit-tlx" disabled>提交量表并结束实验</button>
+        </section>
+
+        <!-- 完成页 -->
+        <section class="card hidden" id="m-done">
+          <div class="banner ok">本场动态低负荷（ML）实验已全部完成，所有数据已安全保存，感谢您的参与！</div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/mobile.js" defer></script>
+  </body>
+</html>

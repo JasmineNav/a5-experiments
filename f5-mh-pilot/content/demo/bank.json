@@ -1,0 +1,20 @@
+{
+  "bank_id": "MH-DEMO-01",
+  "questions": [
+    { "id": "M01", "expression": "47+28", "answer": 75, "type": "carry_add", "audio": "audio/M01.wav" },
+    { "id": "M02", "expression": "72-38", "answer": 34, "type": "borrow_subtract", "audio": "audio/M02.wav" },
+    { "id": "M03", "expression": "36+27", "answer": 63, "type": "carry_add", "audio": "audio/M03.wav" },
+    { "id": "M04", "expression": "83-46", "answer": 37, "type": "borrow_subtract", "audio": "audio/M04.wav" },
+    { "id": "M05", "expression": "58+24", "answer": 82, "type": "carry_add", "audio": "audio/M05.wav" },
+    { "id": "M06", "expression": "61-25", "answer": 36, "type": "borrow_subtract", "audio": "audio/M06.wav" },
+    { "id": "M07", "expression": "29+34", "answer": 63, "type": "carry_add", "audio": "audio/M07.wav" },
+    { "id": "M08", "expression": "94-57", "answer": 37, "type": "borrow_subtract", "audio": "audio/M08.wav" },
+    { "id": "M09", "expression": "46+39", "answer": 85, "type": "carry_add", "audio": "audio/M09.wav" },
+    { "id": "M10", "expression": "75-29", "answer": 46, "type": "borrow_subtract", "audio": "audio/M10.wav" },
+    { "id": "M11", "expression": "28+45", "answer": 73, "type": "carry_add", "audio": "audio/M11.wav" },
+    { "id": "M12", "expression": "82-36", "answer": 46, "type": "borrow_subtract", "audio": "audio/M12.wav" },
+    { "id": "M13", "expression": "57+26", "answer": 83, "type": "carry_add", "audio": "audio/M13.wav" },
+    { "id": "M14", "expression": "63-48", "answer": 15, "type": "borrow_subtract", "audio": "audio/M14.wav" },
+    { "id": "M15", "expression": "38+56", "answer": 94, "type": "carry_add", "audio": "audio/M15.wav" }
+  ]
+}

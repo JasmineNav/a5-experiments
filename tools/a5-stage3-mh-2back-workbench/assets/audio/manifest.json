@@ -1,0 +1,106 @@
+{
+  "generated_at": "2026-12-28T17:38:09.425Z",
+  "voice": "zh-CN-XiaoxiaoNeural",
+  "source": "Microsoft Edge Online Neural TTS (zh-CN-XiaoxiaoNeural)",
+  "sample_rate_hz": 24000,
+  "files": {
+    "cue_demo_done": {
+      "file_name": "cue_demo_done.wav",
+      "url": "/audio/cue_demo_done.wav",
+      "duration_ms": 900,
+      "bytes": 43252,
+      "sha256": "91f92d4b01e3cb05166fe0d28e379095b129e29eae0138f5d418b9aa9a0552d4"
+    },
+    "cue_ready_next": {
+      "file_name": "cue_ready_next.wav",
+      "url": "/audio/cue_ready_next.wav",
+      "duration_ms": 4560,
+      "bytes": 218918,
+      "sha256": "2ba1d478c5fd2ebe605b9a3dd257e89104a1a9fa080ca0f892ff302afa957cf0"
+    },
+    "cue_stage1_done": {
+      "file_name": "cue_stage1_done.wav",
+      "url": "/audio/cue_stage1_done.wav",
+      "duration_ms": 946,
+      "bytes": 45468,
+      "sha256": "17321250d0f605a201b318cd77f26c97a0ea2208dfcff6dbb6422ac2c48ce3d0"
+    },
+    "cue_stage2_start": {
+      "file_name": "cue_stage2_start.wav",
+      "url": "/audio/cue_stage2_start.wav",
+      "duration_ms": 927,
+      "bytes": 44560,
+      "sha256": "ff5bb07185b05c4ba220e97145aa1bbfbc55b77a10367a6a3a0f1d45daa66d43"
+    },
+    "cue_trial_done": {
+      "file_name": "cue_trial_done.wav",
+      "url": "/audio/cue_trial_done.wav",
+      "duration_ms": 3308,
+      "bytes": 158808,
+      "sha256": "2b81e6bcb086360bdba1ab9b386eb8905b5620ea310ba04255fd263d46d53fcc"
+    },
+    "digit_1": {
+      "file_name": "digit_1.wav",
+      "url": "/audio/digit_1.wav",
+      "duration_ms": 329,
+      "bytes": 15822,
+      "sha256": "165a5d0cc03476e3aade19b74b1d15071cb2a6278a22fbf627f5aa9d7852bff0"
+    },
+    "digit_2": {
+      "file_name": "digit_2.wav",
+      "url": "/audio/digit_2.wav",
+      "duration_ms": 375,
+      "bytes": 18022,
+      "sha256": "297bc18abd2efb3223ad136e680b898b6f34415c992fdd4b4788da87293f0a8c"
+    },
+    "digit_3": {
+      "file_name": "digit_3.wav",
+      "url": "/audio/digit_3.wav",
+      "duration_ms": 425,
+      "bytes": 20442,
+      "sha256": "0b299e6a07735aa5858868a9e55606af62f422370d4b6badeed43dc62ed090cd"
+    },
+    "digit_4": {
+      "file_name": "digit_4.wav",
+      "url": "/audio/digit_4.wav",
+      "duration_ms": 429,
+      "bytes": 20612,
+      "sha256": "3e708b9da7e4e2744c28450824958d1a6d125ff144524126947c6b33411c6dae"
+    },
+    "digit_5": {
+      "file_name": "digit_5.wav",
+      "url": "/audio/digit_5.wav",
+      "duration_ms": 353,
+      "bytes": 17010,
+      "sha256": "b61951bd183be0c93d1656278f7e155b9b2e27e0781e0ec9ac2e1a006751484a"
+    },
+    "digit_6": {
+      "file_name": "digit_6.wav",
+      "url": "/audio/digit_6.wav",
+      "duration_ms": 357,
+      "bytes": 17194,
+      "sha256": "563a0e450ebdf2d891ac07242b53f4aa907cf9a185ac91ce1b0c02898b9c3a68"
+    },
+    "digit_7": {
+      "file_name": "digit_7.wav",
+      "url": "/audio/digit_7.wav",
+      "duration_ms": 399,
+      "bytes": 19192,
+      "sha256": "c7ec8c586e2cfac9291f22611dc7053c34d64b397123eb90c5102f2a928b5242"
+    },
+    "digit_8": {
+      "file_name": "digit_8.wav",
+      "url": "/audio/digit_8.wav",
+      "duration_ms": 360,
+      "bytes": 17346,
+      "sha256": "ce84acdcd9de82da77479f156e596e4bf6a3076b2c4b81957da990cb9e405731"
+    },
+    "digit_9": {
+      "file_name": "digit_9.wav",
+      "url": "/audio/digit_9.wav",
+      "duration_ms": 361,
+      "bytes": 17348,
+      "sha256": "eeaa20f91ad67994058b46577466ce896eac1fb933814710caefd032cddd62cb"
+    }
+  }
+}

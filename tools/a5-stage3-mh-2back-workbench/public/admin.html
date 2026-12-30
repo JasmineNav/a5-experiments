@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>A5 动态高负荷 2-back · 电脑实验后台</title>
+  <link rel="stylesheet" href="/public/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="row">
+      <strong>A5 动态高负荷 2-back 实验后台（方案 B）</strong>
+      <span id="adm-mode" class="pill">模式</span>
+      <span id="adm-glasses" class="pill">眼镜</span>
+      <span id="adm-cards" class="pill">卡片</span>
+    </div>
+    <div class="row">
+      <a class="pill" href="/mobile" target="_blank" rel="noopener">打开手机端视图 ↗</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="adm-alert" class="status-banner danger hidden" role="alert"></div>
+
+    <div class="grid-2">
+      <!-- Device & LAN -->
+      <section class="card">
+        <h2>设备连接与随行手机入口</h2>
+        <div id="adm-lan-urls" class="muted" style="margin-bottom: 0.65rem;"></div>
+        <div class="row" style="margin-bottom: 0.65rem;">
+          <button id="btn-probe" type="button" class="ghost">检测眼镜</button>
+          <button id="btn-wake" type="button" class="ghost">唤醒显示端</button>
+          <button id="btn-reload-cards" type="button" class="ghost">重载卡片 PNG</button>
+          <button id="btn-sync-cards" type="button" class="primary">同步 10 张卡片到眼镜</button>
+          <button id="btn-test-card" type="button" class="ok">测试发卡 MH2-P0</button>
+          <button id="btn-test-dismiss" type="button" class="ghost">关闭当前卡 (Y)</button>
+        </div>
+        <div class="row">
+          <label for="card-width-input">显示宽度 (px):</label>
+          <input id="card-width-input" type="number" min="160" max="520" value="295" style="width: 92px;" />
+          <button id="btn-set-width" type="button" class="ghost">应用宽度</button>
+          <span id="card-missing-info" class="muted"></span>
+        </div>
+      </section>
+
+      <!-- Create / Select Session & Exports -->
+      <section class="card">
+        <h2>被试会话管理与数据导出</h2>
+        <div class="row" style="margin-bottom: 0.65rem;">
+          <select id="adm-pid" aria-label="选择被试编号">
+            <option value="P01">P01</option>
+            <option value="P02">P02</option>
+            <option value="P03">P03</option>
+            <option value="P04">P04</option>
+            <option value="P05">P05</option>
+            <option value="P06">P06</option>
+          </select>
+          <button id="btn-adm-create" type="button" class="primary">创建新会话</button>
+          <button id="btn-adm-refresh" type="button" class="ghost">刷新列表</button>
+        </div>
+        <div id="adm-session-list" class="radio-stack" style="margin-bottom: 0.75rem;"></div>
+        <div class="row">
+          <a class="pill ok" href="/api/export/trials.csv">导出 trials_summary.csv</a>
+          <a class="pill ok" href="/api/export/digits.csv">导出 nback_digits.csv</a>
+          <a class="pill ok" href="/api/export/info-summary.csv">导出 info_summary.csv</a>
+          <a class="pill ok" href="/api/export/tlx.csv">导出 post_session_tlx.csv</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Active Session Live Monitor -->
+    <section id="adm-monitor" class="card hidden">
+      <div class="row" style="justify-content: space-between;">
+        <h2 id="mon-title">实时会话监控</h2>
+        <div class="row">
+          <a id="mon-raw-link" class="pill" href="#">下载 raw_events.jsonl</a>
+          <a id="mon-full-link" class="pill" href="#">下载 full_export.json</a>
+          <button id="btn-adm-delete" type="button" class="danger">软删除会话</button>
+        </div>
+      </div>
+
+      <div class="big-readout">
+        <div class="metric-tile"><div class="label">当前阶段</div><div id="mon-phase" class="val">—</div></div>
+        <div class="metric-tile"><div class="label">当前轮次</div><div id="mon-trial" class="val">—</div></div>
+        <div class="metric-tile"><div class="label">条件 / 通知 / 序列</div><div id="mon-cond" class="val" style="font-size: 1rem;">—</div></div>
+        <div class="metric-tile"><div class="label">方案 B 解锁 / 提前按 N</div><div id="mon-unlock" class="val" style="font-size: 1rem;">—</div></div>
+      </div>
+
+      <div id="mon-timeout-banner" class="status-banner danger hidden">
+        18 秒未收到眼镜隐藏回执！请确认眼镜通知已消失后操作：
+        <button id="btn-adm-override" type="button" class="warn" style="margin-left: 0.5rem;">确认已消失 · 人工放行</button>
+        <button id="btn-adm-pause" type="button" class="danger" style="margin-left: 0.5rem;">暂停本轮</button>
+      </div>
+
+      <div class="row" style="margin: 0.6rem 0;">
+        <button id="btn-adm-dismiss" type="button" class="ghost">关闭当前眼镜通知</button>
+        <button id="btn-adm-emergency-pause" type="button" class="warn">远程暂停本轮</button>
+      </div>
+
+      <h3>全部 10 轮进度总览（1 练习 ＋ 9 正式）</h3>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="试次进度表">
+        <table>
+          <thead>
+            <tr>
+              <th>轮次</th>
+              <th>类型</th>
+              <th>状态</th>
+              <th>条件</th>
+              <th>通知编号</th>
+              <th>异常数</th>
+            </tr>
+          </thead>
+          <tbody id="mon-trials-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/public/admin.js"></script>
+</body>
+</html>

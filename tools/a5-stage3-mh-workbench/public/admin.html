@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A5 阶段三 · MH 动态高负荷实验主控台</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <span>A5 阶段三 · MH 动态高负荷工作台</span>
+            <span class="chip mono" id="meta-version">加载中</span>
+          </div>
+          <div class="topbar-meta">
+            <span class="chip" id="chip-glasses"><span class="dot" id="dot-glasses"></span><span id="txt-glasses">眼镜检测中</span></span>
+            <span class="chip" id="chip-exhibit"><span class="dot" id="dot-exhibit"></span><span id="txt-exhibit">B 点展台离线</span></span>
+            <span class="chip" id="chip-mobile"><span class="dot" id="dot-mobile"></span><span id="txt-mobile">随行手机离线</span></span>
+            <span class="chip" id="chip-keypad"><span class="dot" id="dot-keypad"></span><span id="txt-keypad">Y 键待测</span></span>
+          </div>
+        </div>
+      </header>
+
+      <main class="container">
+        <div id="admin-alert" class="banner hidden"></div>
+        <div id="focus-warn" class="banner warn hidden">
+          当前主控台浏览器窗口未处于前台焦点；使用走廊无线小键盘 Y 键关闭眼镜通知时，请点击本页面任意位置保持前台。
+        </div>
+
+        <!-- 1. 局域网入口与五端设备自检 -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">方案 B 多端联动与设备自检</h2>
+              <p class="card-subtitle">笔记本电脑放走廊中部 B 点附近并插无线小键盘接收器；B 点平板与主试随行手机通过同一局域网浏览器接入。</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn sm" id="btn-probe">探测眼镜</button>
+              <button class="btn sm" id="btn-wake">唤醒眼镜显示端（清弹窗）</button>
+              <button class="btn sm" id="btn-sync-cards">预传 10 张 MH 卡</button>
+              <button class="btn sm" id="btn-reload-assets">刷新素材</button>
+            </div>
+          </div>
+
+          <div class="lan-box" id="lan-box"></div>
+
+          <div class="status-grid">
+            <div class="stat-tile">
+              <div class="stat-label"><span class="dot" id="tile-dot-glasses"></span>雷鸟智能眼镜</div>
+              <div class="stat-value" id="tile-val-glasses">检测中…</div>
+              <div class="stat-sub" id="tile-sub-glasses">—</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label"><span class="dot" id="tile-dot-exhibit"></span>B 点平板电子展台</div>
+              <div class="stat-value" id="tile-val-exhibit">未连接</div>
+              <div class="stat-sub" id="tile-sub-exhibit">请用平板横屏打开 /exhibit</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label"><span class="dot" id="tile-dot-mobile"></span>主试随行手机端</div>
+              <div class="stat-value" id="tile-val-mobile">未连接</div>
+              <div class="stat-sub" id="tile-sub-mobile">请用手机打开 /mobile</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label"><span class="dot" id="tile-dot-keypad"></span>无线按键（Y 关 / N 拦）</div>
+              <div class="stat-value" id="tile-val-keypad">等待按键实测</div>
+              <div class="stat-sub" id="tile-sub-keypad">按手持 Y 键可测远端响应；按 N 键仅记录防误触</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label"><span class="dot" id="tile-dot-assets"></span>卡片与油画素材</div>
+              <div class="stat-value" id="tile-val-assets">加载中…</div>
+              <div class="stat-sub" id="tile-sub-assets">—</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="settings-grid">
+            <div>
+              <div class="kicker">发卡与按键联调测试（仅非正式行走期间可用）</div>
+              <div class="btn-row">
+                <select class="select" id="select-test-card" aria-label="测试通知卡片"></select>
+                <button class="btn primary sm" id="btn-test-send">发送测试卡</button>
+                <button class="btn sm" id="btn-test-dismiss">手动关闭当前卡 (Y)</button>
+                <button class="btn sm" id="btn-reconnect">重连眼镜</button>
+              </div>
+              <div class="card-preview-strip" id="manual-test-box">
+                <img id="test-card-img" src="/cards/MH-P0.png" alt="测试通知预览" />
+                <div>
+                  <div id="manual-test-status" class="mono">尚未发送测试卡片</div>
+                  <div id="manual-test-detail" class="muted">发卡后请直接按手持无线按键 Y 键检验关闭延迟与提示音同步</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="kicker">显示尺寸与 ET0 / ET2 自动触发参数（全自动定时）</div>
+              <div class="btn-row" id="width-preset-row">
+                <button class="btn sm" data-width="295">295 px (0.7× 同SH/SL)</button>
+                <button class="btn sm" data-width="338">338 px (0.8×)</button>
+                <button class="btn sm" data-width="422">422 px (1.0× 原尺寸)</button>
+                <input class="input compact mono" id="input-width-px" type="number" min="160" max="520" step="1" aria-label="自定义宽度" />
+                <button class="btn sm" id="btn-apply-width">应用宽度</button>
+              </div>
+              <div class="divider"></div>
+              <div class="btn-row" id="et0-preset-row">
+                <button class="btn sm" data-et0="3000">ET0 出发后 3.0秒</button>
+                <button class="btn sm" data-et0="4000">ET0 出发后 4.0秒（默认）</button>
+                <button class="btn sm" data-et0="5000">ET0 出发后 5.0秒</button>
+                <input class="input compact mono" id="input-et0-ms" type="number" min="0" max="12000" step="100" aria-label="ET0延时毫秒" />
+                <button class="btn sm" id="btn-apply-et0">应用 ET0</button>
+              </div>
+              <div class="divider"></div>
+              <div class="btn-row" id="et2-preset-row">
+                <button class="btn sm" data-et2="2500">ET2 提交后 2.5秒</button>
+                <button class="btn sm" data-et2="3000">ET2 提交后 3.0秒（默认）</button>
+                <button class="btn sm" data-et2="3500">ET2 提交后 3.5秒</button>
+                <input class="input compact mono" id="input-et2-ms" type="number" min="0" max="10000" step="100" aria-label="ET2延时毫秒" />
+                <button class="btn sm" id="btn-apply-et2">应用 ET2</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 新建实验会话 -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">新建被试会话（1 练习 + 9 正式 · 双重平衡）</h2>
+              <p class="card-subtitle">创建后 B 点展台（/exhibit）与随行手机（/mobile）将自动绑定最新活动会话。</p>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="select-participant">被试编号</label>
+              <select class="select" id="select-participant"></select>
+            </div>
+            <div class="field">
+              <label for="select-exhibit-group">展品画组</label>
+              <select class="select" id="select-exhibit-group">
+                <option value="X">画组 X（向日葵等 9 组）</option>
+                <option value="Y">画组 Y（陶瓷杯等 9 组）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>排程说明</label>
+              <div id="participant-schedule-hint" class="muted">请选择被试编号</div>
+            </div>
+            <button class="btn primary" id="btn-create-session">创建并启动会话</button>
+          </div>
+        </section>
+
+        <!-- 3. 当前活动会话实况与备份操控 -->
+        <section class="card hidden" id="active-session-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" id="active-session-title">当前活动会话</h2>
+              <p class="card-subtitle" id="active-session-sub">—</p>
+            </div>
+            <div class="btn-row">
+              <a class="btn sm" id="link-active-mobile" href="/mobile" target="_blank">打开手机端</a>
+              <a class="btn sm" id="link-active-exhibit" href="/exhibit" target="_blank">打开展台端</a>
+            </div>
+          </div>
+          <div id="active-session-body" class="status-grid"></div>
+          <div class="btn-row" id="active-session-controls"></div>
+        </section>
+
+        <!-- 4. 全部会话与数据导出 -->
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">会话记录与三套时钟导出</h2>
+              <p class="card-subtitle">严格分离服务端、眼镜设备与浏览器单调时钟；汇总表并列输出察觉率、察觉者理解率与整体信息获取成功率。</p>
+            </div>
+            <div class="btn-row">
+              <a class="btn sm" href="/api/export/all-trials.csv">导出全部试次 CSV</a>
+              <a class="btn sm" href="/api/export/all-nasa-tlx.csv">导出 NASA-TLX CSV</a>
+              <a class="btn sm primary" href="/api/export/summary.csv">导出三指标汇总 CSV</a>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>被试 / 画组</th>
+                  <th>阶段与试次</th>
+                  <th>当前方向 / 条件</th>
+                  <th>正式进度</th>
+                  <th>眼镜回执</th>
+                  <th>TLX 均值</th>
+                  <th>异常</th>
+                  <th>导出与操作</th>
+                </tr>
+              </thead>
+              <tbody id="sessions-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/admin.js" defer></script>
+  </body>
+</html>

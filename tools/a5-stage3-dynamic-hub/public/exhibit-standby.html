@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="a5-hub-mode" content="mh" />
+  <meta name="a5-hub-role" content="exhibit" />
+  <title>B 点平板展台待机 · A5 动态统一工作台</title>
+  <link rel="stylesheet" href="/hub/hub-bar.css" />
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+      text-align: center;
+    }
+    .standby-card {
+      max-width: 620px;
+      padding: 2.2rem 2.4rem;
+      border-radius: 18px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.32rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.25);
+      border: 1px solid #60a5fa;
+      color: #bfdbfe;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      margin: 0 0 0.75rem;
+      font-size: 26px;
+      line-height: 1.35;
+    }
+    p {
+      margin: 0.4rem 0;
+      color: #cbd5e1;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="standby-card" aria-live="polite">
+      <div class="badge">当前模式：动态高负荷（MH · 2-back）</div>
+      <h1>B 点平板展台当前待机</h1>
+      <p>动态高负荷实验仅需主试手机与电脑中控台，本平板无需操作。</p>
+      <p>当电脑中控台切换至「动态低负荷（ML · 寻访 5 位倒序）」时，本页面会自动恢复为美术馆展品核对展台。</p>
+    </section>
+  </main>
+  <script src="/hub/hub-bar.js" defer></script>
+</body>
+</html>

@@ -1,8 +1,9 @@
 import { lanAddresses } from './network.mjs';
+import { saveLauncherState as saveState } from './launcher-state.mjs';
 import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, connect } from 'node:net';
-import { open, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { open, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -12,7 +13,6 @@ const managerFile = fileURLToPath(import.meta.url);
 const experimentPattern = /^f5-(sh|sl|mh|ml)-[a-z0-9][a-z0-9-]*$/;
 const paths = (root, name) => ({ directory: join(root, '.launcher', name), state: join(root, '.launcher', name, 'state.json'), log: join(root, '.launcher', name, 'service.log'), lock: join(root, '.launcher', name, 'start.lock') });
 const readState = async path => { try { return JSON.parse(await readFile(path, 'utf8')); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
-async function saveState(path, state) { const temporary = `${path}.${process.pid}.tmp`; await writeFile(temporary, JSON.stringify(state, null, 2) + '\n', { mode: 0o600 }); await rename(temporary, path); }
 
 export async function discoverExperiments(root = repositoryRoot) {
   const result = [];

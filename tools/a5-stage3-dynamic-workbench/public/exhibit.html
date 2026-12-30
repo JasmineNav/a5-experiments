@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>B 点电子展台 · A5 统一动态实验</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="exhibit-body">
+    <div class="exhibit-shell">
+      <div class="exhibit-corner">
+        <span class="chip" id="exhibit-cache-chip">
+          <span class="dot" id="exhibit-conn-dot"></span>
+          <span id="exhibit-cache-text">正在预缓存 40 张展品油画…</span>
+        </span>
+        <button type="button" class="btn sm" id="btn-fullscreen">全屏</button>
+      </div>
+
+      <!-- 状态 1：无活动会话或本轮尚未出发 -->
+      <div class="exhibit-locked-screen" id="view-idle">
+        <p class="exhibit-locked-title" id="idle-title">美术馆电子展台已就绪</p>
+        <p class="exhibit-locked-sub" id="idle-sub">等待被试从起点出发后自动进入展品待机状态</p>
+      </div>
+
+      <!-- 状态 2：防提前偷看待机遮罩（WALK_STAGE1） -->
+      <button type="button" class="exhibit-wall-mask hidden" id="view-mask">
+        <h1 class="exhibit-mask-title" id="mask-prompt">请走到展台前，轻点屏幕查看展品</h1>
+        <p class="exhibit-mask-sub">站定后轻点屏幕任意位置即可展开画作与内置数字键盘</p>
+      </button>
+
+      <!-- 状态 3：展开双画 + 内置自绘大数字键盘（EXHIBIT_OPEN） -->
+      <div class="exhibit-stage-v2 hidden" id="view-choice">
+        <div class="exhibit-topbar">
+          <span class="chip accent" id="choice-load-chip">—</span>
+          <div class="exhibit-header" id="choice-header">请点选目标画作，并用右侧屏幕数字键盘输入藏品编号</div>
+        </div>
+
+        <div class="exhibit-main-grid">
+          <!-- 左半屏：两幅带木框与白卡纸装裱的 3:4 油画 -->
+          <section class="exhibit-paintings-pane" aria-label="画作二选一区域">
+            <div class="pane-step-label">第一步：请点选符合特征的目标画作</div>
+            <div class="paintings-row" id="paintings-row"></div>
+          </section>
+
+          <!-- 右半屏：零系统输入框的自绘大数字键盘 -->
+          <section class="exhibit-keypad-pane" aria-label="藏品编号输入区域">
+            <div class="pane-step-label">第二步：请使用下方数字键盘输入藏品编号</div>
+            <div class="keypad-rule-pill" id="keypad-rule-pill">请顺序输入 2 位藏品编号</div>
+            <div class="digit-slots" id="digit-slots" role="status" aria-live="polite" aria-label="已输入藏品编号"></div>
+            <div class="numpad-grid" id="numpad-grid" role="group" aria-label="内置数字键盘">
+              <button type="button" class="numpad-key" data-digit="1">1</button>
+              <button type="button" class="numpad-key" data-digit="2">2</button>
+              <button type="button" class="numpad-key" data-digit="3">3</button>
+              <button type="button" class="numpad-key" data-digit="4">4</button>
+              <button type="button" class="numpad-key" data-digit="5">5</button>
+              <button type="button" class="numpad-key" data-digit="6">6</button>
+              <button type="button" class="numpad-key" data-digit="7">7</button>
+              <button type="button" class="numpad-key" data-digit="8">8</button>
+              <button type="button" class="numpad-key" data-digit="9">9</button>
+              <button type="button" class="numpad-key fn-clear" data-action="clear">清空</button>
+              <button type="button" class="numpad-key" data-digit="0">0</button>
+              <button type="button" class="numpad-key fn-back" data-action="backspace">退格</button>
+            </div>
+            <div class="keypad-submit-wrap">
+              <div class="keypad-status-hint" id="keypad-status-hint">请先选择画作并输入完整编号</div>
+              <button type="button" class="btn primary exhibit-submit-btn-v2" id="btn-submit-exhibit" disabled>
+                确认提交
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 状态 4：提交后白底锁定提示（WALK_STAGE2 / EVAL，无正误剧透） -->
+      <div class="exhibit-locked-screen hidden" id="view-submitted">
+        <p class="exhibit-locked-title" id="submitted-prompt">
+          本轮寻访任务已完成，无需再记忆展品信息，请自然步行前往终点评价台
+        </p>
+        <p class="exhibit-locked-sub" id="submitted-sub">请沿原方向继续自然直行，无需中途掉头</p>
+      </div>
+    </div>
+
+    <script src="/exhibit.js" defer></script>
+  </body>
+</html>

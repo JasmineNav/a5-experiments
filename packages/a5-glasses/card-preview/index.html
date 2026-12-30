@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>眼镜卡片模拟台</title>
+  <link rel="stylesheet" href="./preview.css">
+  <script type="module" src="./preview.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p>雷鸟 X3 Pro</p>
+      <h1>眼镜卡片模拟台</h1>
+    </header>
+    <div class="workspace">
+      <section class="editor" aria-labelledby="editor-heading">
+        <div class="section-heading">
+          <h2 id="editor-heading">卡片内容</h2>
+          <div class="import-actions">
+            <label class="file-label">导入 PNG<input id="images" type="file" accept=".png,image/png" multiple></label>
+            <label class="file-label">导入 JSON<input id="import" type="file" accept=".json,application/json"></label>
+          </div>
+        </div>
+        <label class="field" for="card">当前卡片<select id="card"></select></label>
+        <div id="text-editor">
+          <label class="field" for="title">标题<input id="title" type="text" autocomplete="off"></label>
+          <label class="field" for="body">正文<textarea id="body" rows="7"></textarea></label>
+        </div>
+        <button type="button" id="add">新增卡片</button>
+        <p class="hint">JSON 支持卡片数组，或包含 <code>cards</code> 数组的对象。每张卡片包含 <code>title</code> 和 <code>body</code>。</p>
+        <p id="import-error" class="error" role="alert" hidden></p>
+      </section>
+      <section class="preview" aria-labelledby="preview-heading">
+        <div class="section-heading">
+          <h2 id="preview-heading">单眼预览</h2>
+          <span>640 × 480</span>
+        </div>
+        <canvas id="display" width="640" height="480" role="img" aria-label="眼镜卡片预览"></canvas>
+        <div class="navigation" role="group" aria-label="卡片切换">
+          <button type="button" id="previous" disabled>上一张</button>
+          <span id="position" aria-live="polite"></span>
+          <button type="button" id="next" disabled>下一张</button>
+        </div>
+        <div class="preview-footer">
+          <p id="status" role="status">正在加载显示端字体…</p>
+          <button type="button" id="download" disabled>下载 PNG</button>
+        </div>
+        <p class="hint">黑色区域表示透明。浏览器模拟的换行和字形可能与真机略有差异。</p>
+      </section>
+    </div>
+  </main>
+  <div id="measure" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>A5 动态高负荷 2-back · 主试随行手机端</title>
+  <link rel="stylesheet" href="/public/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="row">
+      <strong>MH 2-back 主试手机端</strong>
+      <span id="pill-session" class="pill">未选会话</span>
+      <span id="pill-audio" class="pill warn">音频待解锁</span>
+    </div>
+    <div class="row">
+      <span id="pill-key-n" class="pill">N 键待测</span>
+      <span id="pill-key-y" class="pill">Y 键待测</span>
+      <span id="pill-glasses" class="pill">眼镜待检</span>
+    </div>
+  </header>
+
+  <main class="container mobile-container">
+    <div id="global-alert" class="status-banner danger hidden" role="alert"></div>
+
+    <!-- Session selector when none active -->
+    <section id="view-select" class="card">
+      <h2>选择或接入实验会话</h2>
+      <p class="muted">请先将蓝牙双键手柄配对连接至本机，保持屏幕常亮并调好外放音量。下方可选择电脑中控台已建会话，或直接新建被试会话。</p>
+      <div class="row" style="margin: 0.75rem 0;">
+        <button id="btn-unlock-audio" type="button" class="primary">1. 解锁并预载语音（14 条 WAV）</button>
+        <button id="btn-refresh-sessions" type="button" class="ghost">刷新会话列表</button>
+      </div>
+      <div id="audio-status-detail" class="muted" style="margin-bottom: 0.75rem;"></div>
+      <div id="session-list" class="radio-stack" style="margin-bottom: 0.85rem;"></div>
+      <div class="row">
+        <select id="new-pid" aria-label="选择被试编号">
+          <option value="P01">P01</option>
+          <option value="P02">P02</option>
+          <option value="P03">P03</option>
+          <option value="P04">P04</option>
+          <option value="P05">P05</option>
+        </select>
+        <button id="btn-create-session" type="button" class="ok">新建会话并接入</button>
+      </div>
+    </section>
+
+    <!-- Main active session shell -->
+    <div id="view-active" class="hidden">
+      <!-- PREP PHASE -->
+      <section id="panel-prep" class="card hidden">
+        <h2>实验准备、双键测试与原地规则试听</h2>
+        <p class="muted">开始正式行走前，请逐项确认语音音量、蓝牙手柄 N/Y 键、眼镜卡片显示，并播放一次原地规则试听。</p>
+
+        <div class="row" style="margin: 0.65rem 0;">
+          <button id="btn-test-audio" type="button" class="ghost">试播数字“三”</button>
+          <button id="btn-test-glasses" type="button" class="ghost">眼镜试发练习卡</button>
+          <button id="btn-test-dismiss" type="button" class="ghost">手动关闭测试卡</button>
+        </div>
+
+        <div class="status-banner" id="prep-key-status">
+          蓝牙手柄检测：请让被试分别按一次 <strong>N 键</strong> 和 <strong>Y 键</strong>（支持盲操作确认）。
+        </div>
+
+        <div class="card" style="background: var(--surface-alt); margin-top: 0.75rem;">
+          <h3>被试指导语（主试口头宣读）</h3>
+          <div id="guidance-box" class="muted" style="color: var(--text);"></div>
+        </div>
+
+        <div class="card" style="background: #f8fbff; margin-top: 0.75rem;">
+          <h3>原地规则试听（6 ＋ 6 示例，不占正式练习）</h3>
+          <p class="muted">第一段 <code>3→5→3*→8→6→8*</code> → 节点语音 → 按 <code>N</code> 键继续 → 第二段 <code>7→2→7*→4→3→4*</code>。</p>
+          <div class="row">
+            <button id="btn-run-demo" type="button" class="primary">播放原地规则试听</button>
+            <button id="btn-stop-demo" type="button" class="ghost">停止试听</button>
+          </div>
+          <div id="demo-status" class="status-banner hidden" style="margin-top: 0.6rem;"></div>
+          <div id="demo-strip" class="digit-strip"></div>
+        </div>
+
+        <div class="row" style="margin-top: 0.85rem; justify-content: space-between;">
+          <button id="btn-switch-session" type="button" class="ghost">切换会话</button>
+          <button id="btn-enter-practice" type="button" class="ok">进入练习轮（ET2 节点体验）</button>
+        </div>
+      </section>
+
+      <!-- TRIAL_CONTEXT PHASE -->
+      <section id="panel-context" class="card hidden">
+        <div class="row" style="justify-content: space-between;">
+          <h2 id="ctx-heading">本轮前置情境</h2>
+          <span id="ctx-direction" class="pill ok">起步方向</span>
+        </div>
+        <p class="muted">请将手机交给被试阅读下方生活情境。阅读完毕后拿回手机并点击「开始本轮」。</p>
+        <div id="ctx-text" class="context-box"></div>
+        <div class="row" style="margin-top: 0.9rem;">
+          <button id="btn-start-trial" type="button" class="primary" style="width: 100%; font-size: 1.1rem;">开始本轮（起步并自动播放数字）</button>
+        </div>
+      </section>
+
+      <!-- WALKING & STAGE_BOUNDARY PHASE -->
+      <section id="panel-walk" class="card hidden">
+        <div class="row" style="justify-content: space-between;">
+          <h2 id="walk-heading">任务进行中</h2>
+          <span id="walk-stage-pill" class="pill">第一组</span>
+        </div>
+
+        <div id="walk-banner" class="status-banner">准备中…</div>
+
+        <div class="big-readout">
+          <div class="metric-tile">
+            <div class="label">当前已过时间</div>
+            <div id="walk-elapsed" class="val">0.0 s</div>
+          </div>
+          <div class="metric-tile">
+            <div class="label">当前播放进度</div>
+            <div id="walk-digit-progress" class="val">起步 5 秒</div>
+          </div>
+          <div class="metric-tile">
+            <div class="label">节点 N 键状态</div>
+            <div id="walk-unlock-state" class="val">数字判断</div>
+          </div>
+        </div>
+
+        <div id="boundary-checklist" class="card hidden" style="background: var(--surface-alt);">
+          <h3>方案 B 阶段边界解锁核验</h3>
+          <div class="row" style="margin-top: 0.4rem;">
+            <span id="chk-s1" class="pill">① 第一组结束</span>
+            <span id="chk-cue" class="pill">② 提示语音播毕</span>
+            <span id="chk-card" class="pill">③ 节点通知确认隐藏</span>
+            <span id="chk-rel" class="pill">④ N 键松开</span>
+          </div>
+          <p id="chk-early-count" class="muted" style="margin: 0.5rem 0 0;">锁定期间拦截提前按 N 次数：0</p>
+        </div>
+
+        <div class="row" style="margin-top: 0.6rem;">
+          <button id="btn-manual-y" type="button" class="ghost">备用：代按 Y 关通知</button>
+          <button id="btn-manual-n-continue" type="button" class="ghost hidden">备用：代按 N 进第二组</button>
+        </div>
+      </section>
+
+      <!-- PAUSED PHASE -->
+      <section id="panel-paused" class="card hidden">
+        <h2>本轮已暂停</h2>
+        <div class="status-banner warn">音频调度已停止，暂停期间绝不会静默计分。请先保障被试安全，再决定是否重新开始本轮或直接终止进入评价。</div>
+        <div class="row" style="margin-top: 0.85rem;">
+          <button id="btn-abort-retry" type="button" class="primary">作废本次尝试并回到本轮情境重测</button>
+          <button id="btn-abort-eval" type="button" class="danger">标记异常终止并进入本轮评价</button>
+        </div>
+      </section>
+
+      <!-- EVAL_PART1 PHASE -->
+      <section id="panel-eval1" class="card hidden">
+        <h2 id="eval1-heading">本轮评价（第一页：主观干扰与信息获取）</h2>
+        <p class="muted">请递给被试作答。提交前不会披露本轮通知内容。</p>
+        <form id="form-eval1" method="POST">
+          <fieldset>
+            <legend>Q1. 刚才行走和完成数字判断任务的过程中，你受到的干扰有多大？</legend>
+            <div id="eval1-q1" class="radio-stack"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Q2. 刚才行走的过程中，你有没有在眼镜上看到新通知？</legend>
+            <div id="eval1-q2" class="radio-stack"></div>
+          </fieldset>
+
+          <fieldset id="eval1-q21-box" class="hidden">
+            <legend id="eval1-q21-prompt">Q2.1 通知内容理解题</legend>
+            <div id="eval1-q21" class="radio-stack"></div>
+          </fieldset>
+
+          <button type="submit" class="primary" style="width: 100%; font-size: 1.05rem;">提交第一页并查看本轮通知处理说明</button>
+        </form>
+      </section>
+
+      <!-- EVAL_PART2 PHASE -->
+      <section id="panel-eval2" class="card hidden">
+        <h2>本轮评价（第二页：处理方式评价）</h2>
+        <div class="notif-preview">
+          <div id="eval2-notif-title" class="notif-title"></div>
+          <div id="eval2-notif-body"></div>
+        </div>
+        <div id="eval2-disclosure" class="status-banner"></div>
+
+        <form id="form-eval2" method="POST">
+          <fieldset>
+            <legend>Q3. 综合考虑这条通知的内容和你当时正在进行的任务，你对本次通知处理方式的可接受程度如何？</legend>
+            <div id="eval2-q3" class="radio-stack"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Q4. 如果再次遇到相同的情况，你最希望眼镜如何处理这条通知？</legend>
+            <div id="eval2-q4" class="radio-stack"></div>
+          </fieldset>
+
+          <button type="submit" class="primary" style="width: 100%; font-size: 1.05rem;">提交本轮评价并继续</button>
+        </form>
+      </section>
+
+      <!-- PRACTICE_FEEDBACK PHASE -->
+      <section id="panel-prac-fb" class="card hidden">
+        <h2>练习轮表现反馈（仅练习展示，正式实验不反馈）</h2>
+        <div id="prac-summary" class="big-readout"></div>
+        <p class="muted">可借此向被试解释遗漏或误按原因，确认无误后进入正式第 1 轮。</p>
+        <div id="prac-digits-s1" class="digit-strip"></div>
+        <div id="prac-digits-s2" class="digit-strip"></div>
+        <button id="btn-finish-prac-fb" type="button" class="ok" style="width: 100%; margin-top: 0.9rem;">确认掌握规则，进入正式第 1 轮</button>
+      </section>
+
+      <!-- NASA_TLX PHASE -->
+      <section id="panel-tlx" class="card hidden">
+        <h2 id="tlx-title">整组主观任务负荷量表与访谈记录</h2>
+        <form id="form-tlx" method="POST">
+          <div id="tlx-fields"></div>
+          <fieldset>
+            <legend>实验后简短访谈记录（主试填写，可选）</legend>
+            <div id="interview-fields"></div>
+          </fieldset>
+          <button type="submit" class="ok" style="width: 100%; font-size: 1.05rem;">提交整组量表并完成实验</button>
+        </form>
+      </section>
+
+      <!-- COMPLETED PHASE -->
+      <section id="panel-done" class="card hidden">
+        <h2>本位被试实验已全部完成</h2>
+        <div class="status-banner ok">数据已完整保存至本地 SQLite 数据库，可在电脑中控台一键导出四张明细表与原始事件日志。</div>
+        <button id="btn-done-back" type="button" class="ghost">返回会话选择</button>
+      </section>
+    </div>
+  </main>
+
+  <!-- Emergency Control Bottom Bar -->
+  <nav id="emergency-bar" class="bottom-bar hidden" aria-label="主试应急操作栏">
+    <button id="btn-emg-pause" type="button" class="warn">暂停</button>
+    <button id="btn-emg-stop-flag" type="button" class="ghost">记停步/异常</button>
+    <button id="btn-emg-keypad-toggle" type="button" class="ghost">标手柄断连</button>
+    <button id="btn-emg-abort" type="button" class="danger">安全终止</button>
+  </nav>
+
+  <!-- 18s Hide Receipt Timeout Verification Modal (Plan B Strict!) -->
+  <dialog id="dialog-timeout" aria-labelledby="timeout-title">
+    <h2 id="timeout-title" style="color: var(--danger);">通信异常：18 秒未收到眼镜隐藏回执</h2>
+    <p>为严守方案 B（通知未关闭前绝不进入第二组），系统<strong>未自动解锁 N 键</strong>。</p>
+    <p>请立即现场确认被试智能眼镜视野中的通知卡片是否<strong>已经完全消失</strong>：</p>
+    <label for="timeout-note" class="muted">核查备注（选填）</label>
+    <input id="timeout-note" type="text" style="width: 100%; margin: 0.35rem 0 0.85rem;" placeholder="例如：目视确认卡片已消失，属回执丢失" />
+    <div class="row" style="justify-content: flex-end;">
+      <button id="btn-timeout-pause" type="button" class="danger">无法确认 · 暂停本轮</button>
+      <button id="btn-timeout-override" type="button" class="warn">已确认消失 · 人工放行</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/public/mobile.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "name": "f5-ml-pilot",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "A5 pilot4（3）ML 动态低负荷：寻路 + 眼镜信息（T0 出发后 45 秒 / T1 到达目标1 / T2 距目标2房间 10 米），P01—P03 做 ML01—ML03，P04—P06 做 ML05—ML07（端口 5182）",
+  "engines": {
+    "node": ">=24"
+  },
+  "a5": {
+    "launcher": {
+      "entry": "src/server.ts",
+      "port": 5182,
+      "health_path": "/api/health",
+      "admin_path": "/admin"
+    }
+  },
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "start:ml1120": "node src/server.ts",
+    "dev:ml1120": "node --watch src/server.ts",
+    "doctor": "node src/doctor.ts",
+    "build:tablet": "node src/build-tablet.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run doctor",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@a5/glasses": "*"
+  }
+}
