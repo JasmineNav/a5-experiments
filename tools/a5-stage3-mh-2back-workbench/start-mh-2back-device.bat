@@ -1,17 +1,34 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0\..\.."
+setlocal
+set "REPO_ROOT=%~dp0..\.."
+pushd "%REPO_ROOT%"
 
-set PORT=5199
-set HOST=0.0.0.0
-set A5_GLASSES_MODE=device
-if "%A5_GLASSES_SERIAL%"=="" set A5_GLASSES_SERIAL=192.168.1.198:5555
-if "%A5_ADB_PATH%"=="" set A5_ADB_PATH=E:\Android\platform-tools\adb.exe
-set A5_RENDER_MODE=image
-set A5_CARD_WIDTH_PX=420
-set A5_STAGE3_MH2_RUNTIME_DIR=%CD%\.a5-local\stage3\2026-12-29-mh-2back
+if "%PORT%"=="" set "PORT=5199"
+if "%HOST%"=="" set "HOST=0.0.0.0"
+set "A5_GLASSES_MODE=device"
+if "%A5_GLASSES_SERIAL%"=="" set "A5_GLASSES_SERIAL=192.168.1.198:5555"
+if "%A5_ADB_PATH%"=="" (
+  where adb >nul 2>nul
+  if not errorlevel 1 (
+    set "A5_ADB_PATH=adb"
+  ) else if exist "%REPO_ROOT%\.a5-local\android\platform-tools\adb.exe" (
+    set "A5_ADB_PATH=%REPO_ROOT%\.a5-local\android\platform-tools\adb.exe"
+  ) else if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" (
+    set "A5_ADB_PATH=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
+  ) else if exist "E:\Android\platform-tools\adb.exe" (
+    set "A5_ADB_PATH=E:\Android\platform-tools\adb.exe"
+  ) else (
+    set "A5_ADB_PATH=adb"
+  )
+)
+if "%A5_RENDER_MODE%"=="" set "A5_RENDER_MODE=image"
+if "%A5_CARD_WIDTH_PX%"=="" set "A5_CARD_WIDTH_PX=420"
+if "%A5_STAGE3_MH2_RUNTIME_DIR%"=="" set "A5_STAGE3_MH2_RUNTIME_DIR=%CD%\.a5-local\stage3\2026-12-29-mh-2back"
 
-echo [A5 阶段三动态高负荷 2-back 工作台 · 真机无线模式] 端口 %PORT% · 眼镜 %A5_GLASSES_SERIAL%
+echo [A5 阶段三动态高负荷 2-back 工作台 · 真机无线模式] 端口 %PORT% · ADB %A5_ADB_PATH% · 眼镜 %A5_GLASSES_SERIAL%
+echo 如眼镜无线 IP 变化，运行前执行：set A5_GLASSES_SERIAL=^<眼镜IP^>:5555
 echo 电脑后台: http://127.0.0.1:%PORT%/admin
 node tools/a5-stage3-mh-2back-workbench/src/server.ts
+popd
 pause

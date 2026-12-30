@@ -1,14 +1,15 @@
 import { homedir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, posix, resolve, win32 } from 'node:path';
 
 /** 按平台列出 ADB 候选：仓库内 platform-tools、设备配置、环境变量、各平台常见 SDK 目录；PATH 由调用方追加。 */
 export function adbCandidates(config, { local, platform = process.platform, env = process.env, home = homedir() } = {}) {
   const win = platform === 'win32', adbName = win ? 'adb.exe' : 'adb';
-  const list = [local && join(local, 'android', 'platform-tools', adbName), config.adbPath, env.A5_ADB_PATH,
-    env.ANDROID_HOME && join(env.ANDROID_HOME, 'platform-tools', adbName), env.ANDROID_SDK_ROOT && join(env.ANDROID_SDK_ROOT, 'platform-tools', adbName)];
-  if (win) list.push(env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'A5', 'android', 'platform-tools', adbName), env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Android', 'Sdk', 'platform-tools', adbName));
-  else if (platform === 'darwin') list.push(join(home, 'Library', 'Android', 'sdk', 'platform-tools', 'adb'), '/opt/homebrew/bin/adb', '/usr/local/bin/adb');
-  else list.push(join(home, 'Android', 'Sdk', 'platform-tools', 'adb'), '/usr/bin/adb', '/usr/local/bin/adb');
+  const joinPath = win ? win32.join : posix.join;
+  const list = [local && joinPath(local, 'android', 'platform-tools', adbName), config.adbPath, env.A5_ADB_PATH,
+    env.ANDROID_HOME && joinPath(env.ANDROID_HOME, 'platform-tools', adbName), env.ANDROID_SDK_ROOT && joinPath(env.ANDROID_SDK_ROOT, 'platform-tools', adbName)];
+  if (win) list.push(env.LOCALAPPDATA && joinPath(env.LOCALAPPDATA, 'A5', 'android', 'platform-tools', adbName), env.LOCALAPPDATA && joinPath(env.LOCALAPPDATA, 'Android', 'Sdk', 'platform-tools', adbName));
+  else if (platform === 'darwin') list.push(joinPath(home, 'Library', 'Android', 'sdk', 'platform-tools', 'adb'), '/opt/homebrew/bin/adb', '/usr/local/bin/adb');
+  else list.push(joinPath(home, 'Android', 'Sdk', 'platform-tools', 'adb'), '/usr/bin/adb', '/usr/local/bin/adb');
   return list.filter(Boolean);
 }
 
